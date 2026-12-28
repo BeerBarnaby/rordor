@@ -128,3 +128,8 @@
 @media(hover:hover){.incident-actions button:hover{border-color:#24583d;background:#f1f7eb}}
 @media(prefers-reduced-motion:no-preference){.incident-target{transition:inset .42s cubic-bezier(.2,.8,.2,1)}.incident-step aside{animation:field-enter .18s ease-out}}
 @media(max-width:480px){.incident-art{border-radius:12px}.incident-top,.incident-top button{font-size:12px}.incident-art figcaption{font-size:11px;top:6px;left:6px}.incident-actions button{padding:9px 12px;gap:10px}}
+
+.scene-locations{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.scene-locations button{flex:1 1 auto;padding:8px 10px;font-size:14px;min-height:48px;border:1px solid #bdcbbf;border-radius:12px;color:#183e30}
+.scene-locations button[aria-pressed=true]{background:#224f3c;color:white;border-color:#224f3c}
+@media(max-width:390px){.scene-locations button{font-size:13px;padding:6px}}

@@ -94,10 +94,8 @@ export default function Home() {
     const elapsed = Math.max(0, Math.round((Date.now() - startTimeMs) / 1000));
     actualTimeline.current.push({ timestamp: `${String(Math.floor(elapsed / 60)).padStart(2, '0')}:${String(elapsed % 60).padStart(2, '0')}`, title, isSuccess, note });
   }
-  const scenario =
-    SCENARIO_VARIANTS[
-      (Math.max(attemptKey, 1) - 1) % SCENARIO_VARIANTS.length
-    ];
+  const [locationIndex,setLocationIndex]=useState(0);
+  const scenario=SCENARIO_VARIANTS[locationIndex];
   const inProgress = startTimeMs > 0 && missionPhase !== "debrief";
   const playerId = player?.id;
   const onlineSync = useAttemptSync(playerId, (updated) => {
@@ -161,6 +159,7 @@ export default function Home() {
     setMissionMenu(false);
     setStandaloneAED(false);
     setActiveTab("mission");
+    if(attemptKey>0)setLocationIndex(i=>(i+1)%SCENARIO_VARIANTS.length);
     setAttemptKey((previous) => previous + 1);
     setMissionPhase("opening");
     setSceneReport(null);
@@ -322,7 +321,10 @@ export default function Home() {
             <div className="page-stack training-screen">
               <header>
                 <IncidentPicture scenario={scenario}/>
-                <p className="protocol-code">สถานการณ์จำลอง</p>
+                <div className="scene-locations" role="group" aria-label="เลือกสถานที่ฝึก">
+                  {SCENARIO_VARIANTS.map((item,i)=><button key={item.id} aria-pressed={locationIndex===i} onClick={()=>setLocationIndex(i)}>{item.setting}</button>)}
+                </div>
+                <p className="protocol-code">เลือกสถานที่ได้ก่อนเข้าเหตุการณ์</p>
                 <h1 className="page-title">{scenario.title}</h1>
                 <p className="lead mt-3">
                   {scenario.opening}

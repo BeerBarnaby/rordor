@@ -27,7 +27,7 @@ export type SceneReport = { relay: Relay; retries: number[] };
 type Option = {text:string; correction?:string; relay?:Relay};
 const cards: {question:string; context:string; options:Option[]}[] = [
   {question:"ก่อนเข้าไปหาเพื่อน คุณจะทำอะไร?",
-    context:"เพื่อนล้มลงตรงหน้า อีกคนหันมามองคุณ",
+    context:"",
     options:[
       {text:"วิ่งตรงเข้าไปทันที",correction:"คุณยังไม่รู้ว่าบริเวณนั้นมีอันตรายหรือเปล่า"},
       {text:"มองรอบตัวและตรวจจุดที่เพื่อนล้ม"},
@@ -72,7 +72,7 @@ export function Incident({scenario,onDone,active}:{
     return ()=>{document.removeEventListener("visibilitychange",hide);window.speechSynthesis?.cancel()};
   },[active]);
   const card=cards[index];
-  const line=card?.context || (relay==="runner" ? "เพื่อนวิ่งไปเอา AED แล้ว คุณกดโทร 1669 และเปิดลำโพง" : "เพื่อนกดโทร 1669 เปิดลำโพง และเรียกคนไปเอา AED ให้แล้ว");
+  const line=index===0 ? "เพื่อนล้มลงที่"+scenario.setting+" อีกคนหันมามองคุณ" : card?.context || (relay==="runner" ? "คุณขอให้เพื่อนไปเอา AED แล้วกดโทร 1669 เปิดลำโพง" : "เพื่อนกดโทร 1669 เปิดลำโพง และเรียกคนไปเอา AED ให้แล้ว");
   const voiceLine=feedback || (card ? line+" "+card.question : "เพื่อนไม่ตอบสนองและไม่หายใจตามปกติ");
   function stop(){
     window.speechSynthesis?.cancel();
