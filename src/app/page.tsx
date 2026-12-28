@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { FieldScene } from "@/components/FieldScene";
 import { MissionMenu } from '@/components/MissionMenu';
 import { MobileContainer } from "@/components/MobileContainer";
 import { HomeDashboard, TrainingSteps } from "@/components/HomeDashboard";
@@ -34,7 +35,7 @@ import {
   restorePlayerSession,
 } from "@/lib/player";
 
-type TabType = "home" | "learn" | "mission" | "about";
+type TabType = "home" | "learn" | "mission" | "results" | "about";
 type MissionPhase =
   "opening" | "sequence" | "call1669" | "cpr" | "debrief";
 
@@ -253,10 +254,11 @@ export default function Home() {
       onExitTraining={() => setExitConfirmation(true)}
     >
       {/* 1. HOME TAB */}
-      {activeTab === "home" && (
+      {(activeTab === "home" || activeTab === "results") && (
         <HomeDashboard
           progress={userProgress}
-          onLearn={() => { setLearningTopic(null); setActiveTab("learn"); }}
+          results={activeTab === "results"}
+          onLearn={(topic) => { setLearningTopic(topic); setActiveTab("learn"); }}
           onStart={continueTraining}
           leaderboard={leaderboard}
           player={player}
@@ -280,7 +282,7 @@ export default function Home() {
 
       {/* 2. LEARN TAB */}
       {activeTab === "learn" && (
-        <LearningCenter progress={userProgress} initialTopic={learningTopic} onStartMission={continueTraining} onPracticeAED={startAEDMission} />
+        <LearningCenter key={learningTopic ?? "index"} progress={userProgress} initialTopic={learningTopic} onStartMission={continueTraining} onPracticeAED={startAEDMission} />
       )}
 
       {/* 3. MISSION TAB / FLOW */}
@@ -300,6 +302,7 @@ export default function Home() {
           {missionPhase === "opening" && (
             <div className="page-stack training-screen">
               <header>
+                <FieldScene />
                 <p className="protocol-code">สถานการณ์จำลอง</p>
                 <h1 className="page-title">{scenario.title}</h1>
                 <p className="lead mt-3">
@@ -318,7 +321,7 @@ export default function Home() {
                   setMissionPhase("sequence");
                 }}
               >
-                เริ่มฝึก
+                ลงมือฝึก
                 <ArrowRight size={20} />
               </button>
             </div>
@@ -326,7 +329,7 @@ export default function Home() {
 
           {/* Phase 2: Sequence Game */}
           {missionPhase === "sequence" && (
-            <SequenceGame onCompleteStep={handleSequenceComplete} />
+            <SequenceGame situation={scenario.title} onCompleteStep={handleSequenceComplete} />
           )}
 
           {/* Phase 3: Emergency 1669 Call Simulation */}

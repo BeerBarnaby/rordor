@@ -1,0 +1,64 @@
+:root{--color-paper:#f7f5ed;--color-ink:#19382e;--color-line:#dbe1d7;--color-pine:#24573f;--color-pine-dark:#183a2b;--color-signal:#b83325;--color-signal-pressed:#942719;--color-signal-soft:#fce9dc;--color-navy:#18372e;--color-ink-muted:#536257}
+.app-shell .bottom-nav{grid-template-columns:repeat(4,minmax(0,1fr))}
+.app-shell .nav-item[aria-current=page]{background:#e6efdf;color:#204e39}
+.app-shell .primary-button{border-radius:13px;min-height:52px}
+.app-shell :focus-visible{outline:3px solid #286ab0;outline-offset:3px}
+.field-home{max-width:1080px;margin:auto}
+.field-hero{background:#f2f3e4;border-radius:22px;overflow:hidden}
+.field-scene{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(#c9e5de,#ffedbf);aspect-ratio:1.72}
+.field-scene svg{position:absolute;inset:0;width:100%;height:100%}
+.field-scene img{position:absolute;bottom:1%;left:65%;transform:translateX(-50%);width:auto;height:95%;max-width:60%;object-fit:contain;object-position:bottom}
+.field-copy{padding:22px;position:relative}
+.field-copy h1{font-size:clamp(27px,7.6vw,38px);font-weight:700;line-height:1.27;letter-spacing:-.035em;margin:12px 0;color:#193b30}
+.field-tag,.field-lessons small{color:#47664c;font-size:14px;font-weight:600}
+.field-copy .primary-button{margin:18px 0 10px;width:100%;background:#b73324;color:white}
+.field-copy small{display:block;color:#536257;font-size:13px}
+.field-heading,.field-review{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:30px 0 14px}
+.field-heading h2{font-size:21px;font-weight:600}
+.field-heading span{font-size:14px;color:#536257}
+.field-review{color:#24573f;text-align:left;font-weight:500}
+.field-lessons{display:grid;gap:12px}
+.field-lessons button{display:flex;gap:16px;align-items:center;text-align:left;border-bottom:1px solid var(--color-line);padding:0 0 12px}
+.field-lessons button img{width:84px;height:66px;object-fit:contain;background:#fdf9f5;border-radius:10px}
+.field-lessons strong{display:block;font-weight:600;font-size:16px}
+.field-lessons button svg{margin-left:auto;flex:none}
+.field-lessons button:hover strong{text-decoration:underline}
+.training-screen .field-scene{max-height:225px;border-radius:18px;width:100%;margin-bottom:18px}
+.training-screen .field-scene svg{height:auto;bottom:-12%;top:auto}
+.app-shell .sequence-training .sequence-grid{grid-template-columns:1fr;gap:14px}
+.app-shell .sequence-selection summary{min-height:48px;display:flex;align-items:center;cursor:pointer}
+.app-shell .sequence-selection summary:after{content:"＋";margin-left:auto}
+.app-shell .sequence-selection[open] summary:after{content:"−"}
+.app-shell .sequence-training .answer-option{min-height:52px;text-align:left}
+.app-shell .call-training .call-bubble{background:#e6f0e5;color:#153a2c;border-radius:22px 22px 22px 4px}
+.app-shell .mission-choice-main{background:#f3f5e9}
+.app-shell .mission-choice-heading img{width:30%;max-width:144px}
+@media(min-width:640px){
+.field-lessons{grid-template-columns:1fr 1fr;column-gap:22px}
+.field-hero{display:grid;grid-template-columns:1.1fr 1fr}
+.field-copy{grid-row:1;grid-column:1;padding:32px 12px 32px 30px}
+.field-hero .field-scene{grid-column:2;grid-row:1;aspect-ratio:auto;mask-image:linear-gradient(90deg,transparent,#000 23%)}
+.field-copy h1{font-size:clamp(28px,3.55vw,43px)}
+.field-copy .primary-button{width:auto;min-width:195px}
+}
+@media(min-width:768px){
+.app-shell:not([data-training-tone]) .bottom-nav{position:sticky;top:0;margin-top:-72px;height:72px;z-index:51;width:fit-content;max-width:calc(100% - 310px);margin-inline:auto;padding:0;gap:2px;align-items:center;border:none;background:none;box-shadow:none;backdrop-filter:none;transform:none;left:auto}
+.app-shell .bottom-nav .nav-item{min-height:46px;padding:0 10px;display:flex;flex-direction:row;gap:6px;font-size:14px}
+.app-shell .app-header{min-height:72px;padding-inline:24px}
+.app-shell:not([data-training-tone]) .app-main{padding-top:32px}
+}
+@media(min-width:970px){
+.field-copy{padding:46px 0 46px 44px}
+.field-lessons{grid-template-columns:repeat(4,1fr);gap:18px}
+.field-lessons button{display:grid;grid-template-columns:1fr auto;gap:10px}
+.field-lessons button img{grid-column:1/-1;width:100%;height:146px}
+}
+@media(prefers-reduced-motion:no-preference){
+.field-flag{transform-origin:124px 74px;animation:flag-wave 3.4s ease-in-out infinite alternate}
+@keyframes flag-wave{to{transform:skewY(-4deg) scaleX(.93)}}
+.field-home,.call-bubble,.field-scene img{animation:field-enter .24s ease-out}
+@keyframes field-enter{from{opacity:0}}
+.field-lessons button,.primary-button{transition:transform .15s}
+.field-lessons button:active,.primary-button:active{transform:scale(.98)}
+}
+@media(prefers-reduced-motion:reduce){.app-shell *,.app-shell *::before,.app-shell *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

@@ -15,11 +15,12 @@ import {
 } from "lucide-react";
 
 interface SequenceGameProps {
+  situation: string;
   onCompleteStep: (score: number, mistakes: string[]) => void;
 }
 
 export const SequenceGame: React.FC<SequenceGameProps> = ({
-  onCompleteStep,
+  onCompleteStep, situation,
 }) => {
   const [availableCards, setAvailableCards] = useState<SequenceCardItem[]>(() =>
     [...INITIAL_SEQUENCE_CARDS].sort(() => Math.random() - 0.5),
@@ -132,13 +133,13 @@ export const SequenceGame: React.FC<SequenceGameProps> = ({
   return (
     <div className="page-stack training-screen sequence-training">
       <header>
-        <h1 className="page-title">เรียงลำดับการช่วยเหลือ</h1>
-        <p className="mt-2">เพื่อนล้มลง คุณควรทำอะไรตามลำดับ?</p>
-        <p className="caption mt-2">เรียงตาม 7 ขั้นตอนการฝึก รด. แล้วตรวจคำตอบ</p>
+        <h1 className="page-title">{situation}</h1>
+        <p className="mt-2">{isSubmitted ? "ทบทวนผลด้านล่าง" : selectedCards.length===targetStepCount ? "พร้อมตรวจลำดับแล้ว" : selectedCards.length ? "ต่อไปคุณจะทำอะไร?" : "คุณจะทำอะไรเป็นอย่างแรก?"}</p>
+        <p className="caption mt-2">เลือก 7 จาก 9 ข้อ ตามลำดับการฝึก รด.</p>
       </header>
       <div className="sequence-grid">
-        <details className="sequence-selection" open={!isSubmitted}>
-          <summary aria-live="polite">ลำดับที่เลือก {selectedCards.length}/{targetStepCount}</summary>
+        <details className="sequence-selection" key={isSubmitted ? "done" : selectedCards.length === targetStepCount ? "review" : "pick"} open={!isSubmitted && selectedCards.length === targetStepCount}>
+          <summary aria-live="polite">ดูและแก้ลำดับ {selectedCards.length}/{targetStepCount}</summary>
           <section>
           <div className="flex items-center justify-between gap-3 mb-3">
             <p className="caption">{isSubmitted ? 'ตรวจแล้ว ดูผลแต่ละข้อด้านล่าง' : 'ใช้ปุ่มขึ้น ลง หรือนำออก เพื่อแก้ลำดับ'}</p>
@@ -212,9 +213,9 @@ export const SequenceGame: React.FC<SequenceGameProps> = ({
         </details>
         {!isSubmitted && (
           <section>
-            <h2 className="section-title">ขั้นตอนที่เลือกได้</h2>
+            <h2 className="section-title">{selectedCards.length < targetStepCount ? `เลือกข้อที่ ${selectedCards.length+1}` : "เลือกครบแล้ว"}</h2>
             <div className="sequence-list">
-              {availableCards.map((card) => (
+              {selectedCards.length < targetStepCount && availableCards.map((card) => (
                 <button
                   key={card.id}
                   className="answer-option"

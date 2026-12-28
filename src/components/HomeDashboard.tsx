@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowRight, Check, ChevronRight, Trophy } from "lucide-react";
+import { FieldScene } from "./FieldScene";
 import Image from 'next/image';
 import { LeaderboardEntry, PlayerProfile, UserProgress } from "@/types";
 import { getGameProgress, getLevelProgress } from "@/lib/gameProgress";
@@ -43,7 +44,8 @@ export function TrainingSteps({ current = -1 }: { current?: number }) {
 
 interface Props {
   progress: UserProgress;
-  onLearn: () => void;
+  results: boolean;
+  onLearn: (topic: string) => void;
   onStart: () => void;
   currentStep?: number;
   leaderboard: LeaderboardEntry[];
@@ -59,6 +61,7 @@ interface Props {
 
 export function HomeDashboard({
   progress,
+  results,
   onLearn,
   onStart,
   currentStep,
@@ -76,62 +79,41 @@ export function HomeDashboard({
   const game = player?.xp == null ? localGame : getLevelProgress(player.xp, localGame.completedTopicCount);
   const hasProgress = progress.missionAttemptsCount > 0 || localGame.completedTopicCount > 0 || (player?.xp ?? 0) > 0;
 
+  const lessons = [
+    ["assessment","ประเมินสถานการณ์","lesson-assessment"],
+    ["call1669","แจ้งเหตุ 1669","lesson-call1669"],
+    ["cpr","การทำ CPR เบื้องต้น","lesson-cpr"],
+    ["aed","ใช้เครื่อง AED","prom-aed-clear"],
+  ] as const;
+  const last = progress.lastMissionResult;
+  const review = last?.scoringVersion ? [
+    {score:last.skillScores.sequence, item:lessons[0]},
+    {score:last.callCompletenessScore, item:lessons[1]},
+    {score:last.cprRhythmScore, item:lessons[2]},
+  ].sort((a,b)=>a.score-b.score)[0] : null;
+  if (!results) return <div className="field-home">
+    <section className="field-hero">
+      <FieldScene />
+      <div className="field-copy">
+        <p className="field-tag">ภารกิจหลัก　/　3 ช่วง · 5 นาที</p>
+        <h1>{continuing ? <>พร้อมฝึกต่อ<br/>กันไหม?</> : <>เพื่อนล้มลงตรงหน้า<br/>คุณจะทำอย่างไร?</>}</h1>
+        <p>{continuing ? 'พักไว้ช่วงที่ '+(Number(currentStep)+1)+' จาก 3' : 'ลองประเมินเหตุ แจ้ง 1669 และฝึกจังหวะ CPR'}</p>
+        <button className="primary-button" onClick={onStart}>{continuing ? 'ฝึกต่อ · '+currentLabel : last ? 'ฝึกอีกครั้ง' : 'เริ่มภารกิจ'} <ArrowRight size={20}/></button>
+        <small>{player ? 'ใช้โปรไฟล์ '+player.displayName : 'ฝึกได้โดยไม่ต้องเข้าสู่ระบบ'} · ไม่มีการโทรจริง</small>
+      </div>
+    </section>
+    {review && <button className="field-review" onClick={()=>onLearn(review.item[0])}>จากผลครั้งล่าสุด ลองทบทวน{review.item[1]} ({review.score}/100) <ChevronRight/></button>}
+    <div className="field-heading"><h2>คู่มือภาคสนาม</h2><span>เรียนแล้ว {localGame.completedTopicCount} / 4</span></div>
+    <div className="field-lessons">{lessons.map(([id,title,cover],i)=>
+      <button key={id} onClick={()=>onLearn(id)}>
+        <Image src={'/images/training/'+cover+'-v1.png'} width={240} height={150} alt=""/>
+        <span><small>{progress.completedTopicIds.includes(id)?'เรียนแล้ว':i===3?'บทเสริม':'บทที่ 0'+(i+1)}</small><strong>{title}</strong></span><ChevronRight size={18}/>
+      </button>)}</div>
+  </div>;
   return (
     <div className="home-screen">
-      <div className="home-top-grid">
-        <section className="home-hero">
-          <h1 className="display-title">
-            <span className="hero-title-line">เจอคนหมดสติ</span>
-            <span className="hero-title-line">ต้องทำอย่างไร?</span>
-          </h1>
-          <p className="lead">
-            ฝึกประเมินเหตุ แจ้ง 1669 และฝึกจังหวะ CPR
-          </p>
-          <p className="mission-meta">3 ขั้น · ประมาณ 5 นาที</p>
-          <div className="hero-actions">
-            <button className="primary-button" onClick={onStart}>
-              {continuing
-                ? `ทำต่อ: ${currentLabel}`
-                : progress.missionAttemptsCount
-                  ? "เริ่มฝึกอีกครั้ง"
-                  : "เริ่มฝึก"}
-              <ArrowRight size={20} aria-hidden="true" />
-            </button>
-            <button className="secondary-button" onClick={onLearn}>
-              บทเรียน
-              <ChevronRight size={18} aria-hidden="true" />
-            </button>
-          </div>
-          {continuing && (
-            <p className="caption mt-3">
-              บันทึกไว้ที่ขั้น {currentStep + 1} จาก 3
-            </p>
-          )}
-          <div className="home-companion">
-            <Image src="/images/training/prom-companion-home-v1.png" width={1024} height={1536} sizes="(min-width: 640px) 160px, 110px" alt="น้องพร้อม ตัวละครนักศึกษาวิชาทหาร ยิ้มต้อนรับพร้อมสมุดฝึก" />
-            <p><strong>น้องพร้อมจะพาฝึกทีละขั้น</strong><span>{player ? 'ผลการฝึกจะบันทึกในโปรไฟล์นี้' : 'เริ่มได้เลย ไม่ต้องเข้าสู่ระบบ'}</span></p>
-          </div>
-        </section>
-
-        <section className="training-plan" aria-labelledby="training-plan-title">
-          <h2 id="training-plan-title" className="section-title">
-            บทเรียน
-          </h2>
-          <ol className="training-rail">
-            {steps.map((step, index) => (
-              <li key={step.title}>
-                <span className="rail-number">0{index + 1}</span>
-                <button className="text-button" onClick={onLearn} aria-label={`ดูบทเรียน: ${step.title}`}>
-                  <strong>{step.title}</strong>
-                  <ChevronRight size={18} aria-hidden="true" />
-                </button>
-              </li>
-            ))}
-          </ol>
-          <button className="text-button" onClick={onLearn}>การใช้ AED · บทเสริม <ChevronRight size={18} aria-hidden="true" /></button>
-        </section>
-      </div>
-
+      <h1 className="page-title">ผลของฉัน</h1>
+      {!last && <button className="primary-button" onClick={onStart}>{continuing?'กลับไปฝึกต่อ':'เริ่มภารกิจแรก'} <ArrowRight/></button>}
       <section className="home-result" aria-labelledby="latest-result-title">
         {progress.lastMissionResult ? (
           <>
