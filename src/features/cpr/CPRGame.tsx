@@ -350,7 +350,7 @@ export const CPRGame: React.FC<CPRGameProps> = ({
             <Sparkles className="cpr-finish-spark cpr-finish-spark-right" aria-hidden="true" />
             <p className="protocol-code">ทำครบ {totalSets} เซ็ต</p>
             <h2 className="page-title">ภารกิจ CPR สำเร็จ</h2>
-            <p>คุณรักษาจังหวะจนจบการฝึกแล้ว พร้อมดูผลรวมของภารกิจนี้</p>
+            <p>คุณแตะจนครบทุกเซ็ตแล้ว ดูผลการฝึกได้เลย</p>
           </div>
           <button className="primary-button cpr-action-button" onClick={handleFinish} disabled={actionDelay > 0}>
             {actionDelay > 0 ? `กำลังสรุปผล · ${actionDelay}` : practice ? "ดูผลการทบทวน" : "ดูผลการฝึกหลัก"}

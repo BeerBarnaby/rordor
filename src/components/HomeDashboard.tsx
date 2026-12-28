@@ -86,6 +86,8 @@ export function HomeDashboard({
     ["aed","ใช้เครื่อง AED","prom-aed-clear"],
   ] as const;
   const last = progress.lastMissionResult;
+  const previous=last?.scoringVersion ? progress.history.find(entry=>entry.id!==last.id && entry.scoringVersion===last.scoringVersion && entry.playerId===last.playerId) : undefined;
+  const delta=previous && last ? last.overallScore-previous.overallScore : null;
   const review = last?.scoringVersion ? [
     {score:last.skillScores.sequence, item:lessons[0]},
     {score:last.callCompletenessScore, item:lessons[1]},
@@ -159,6 +161,16 @@ export function HomeDashboard({
         )}
       </section>
 
+      {last && <section className="field-history">
+        <h2 className="section-title">บันทึกในเครื่องนี้</h2>
+        {delta!==null && <p>{delta===0?"คะแนนเท่าครั้งก่อน":(delta>0?"เพิ่มขึ้น ":"ลดลง ")+Math.abs(delta)+" คะแนนจากครั้งก่อน"}</p>}
+        {progress.history.filter(entry=>entry.playerId===last.playerId).slice(0,10).map(entry=>
+          <details key={entry.id}><summary>{entry.completedAt} · {entry.overallScore}/100 {entry.scoringVersion?"":"(เกณฑ์เดิม)"}</summary>
+            <p>{entry.scenarioTitle}</p>
+            <p>ลำดับ {entry.skillScores.sequence} · แจ้งเหตุ {entry.callCompletenessScore} · จังหวะ {entry.cprRhythmScore}</p>
+          </details>)}
+        {review && <button className="secondary-button" onClick={()=>onLearn(review.item[0])}>ทบทวน{review.item[1]}</button>}
+      </section>}
       {!hasProgress ? (
         <section className="game-empty-state" aria-labelledby="game-hub-title">
           <div><p className="protocol-code">ความคืบหน้า</p><h2 id="game-hub-title" className="section-title">Level 1 · 0 XP</h2><p className="caption">ฝึกภารกิจแรกแล้วคะแนนและอันดับจะปรากฏตรงนี้</p></div>

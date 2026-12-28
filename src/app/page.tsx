@@ -299,7 +299,7 @@ export default function Home() {
       {drill && (practiceScore !== null ?
         <section className="training-screen page-stack">
           <h1 className="page-title">ผลการทบทวน</h1>
-          <p className="score-number">{practiceScore} / 100</p>
+          {drill==="assessment" ? <p>ทบทวนครบ 7 ขั้นตอนพร้อมคำใบ้แล้ว</p> : <p className="score-number">{practiceScore} / 100</p>}
           <p>คะแนนรอบนี้ไม่บันทึกในประวัติ และไม่รับรองทักษะภาคปฏิบัติ</p>
           <button className="primary-button" onClick={()=>setPracticeScore(null)}>ลองอีกครั้ง</button>
           <button className="secondary-button" onClick={()=>{setDrill(null);setPracticeScore(null);setMissionMenu(true)}}>เลือกภารกิจอื่น</button>

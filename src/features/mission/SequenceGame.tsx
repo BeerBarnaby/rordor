@@ -63,7 +63,7 @@ export const SequenceGame: React.FC<SequenceGameProps> = ({
   const handleSelectCard = (card: SequenceCardItem) => {
     if (isSubmitted || selectedCards.length >= targetStepCount) return;
     if(practice && (!card.isCorrect || card.correctOrder!==selectedCards.length+1)){
-      setHint(card.feedbackIfWrong || "ลองเลือกขั้นตอนอื่น");return;
+      setHint(card.isCorrect ? "ยังไม่ถึงขั้นนี้ ลองเลือกใหม่อีกครั้ง" : card.feedbackIfWrong || "ลองเลือกขั้นตอนอื่น");return;
     }
     setHint(practice ? card.feedbackIfCorrect || "เลือกขั้นตอนถัดไป" : "");
     setAvailableCards((prev) => prev.filter((c) => c.id !== card.id));
@@ -142,15 +142,15 @@ export const SequenceGame: React.FC<SequenceGameProps> = ({
       <header>
         <h1 className="page-title">{situation}</h1>
         <p className="mt-2">{isSubmitted ? "ทบทวนผลด้านล่าง" : selectedCards.length===targetStepCount ? "พร้อมตรวจลำดับแล้ว" : selectedCards.length ? "ต่อไปคุณจะทำอะไร?" : "คุณจะทำอะไรเป็นอย่างแรก?"}</p>
-        <p className="caption mt-2">เลือก 7 จาก 9 ข้อ ตามลำดับการฝึก รด.</p>
+        <p className="caption mt-2">เลือก {targetStepCount} จาก {INITIAL_SEQUENCE_CARDS.length} ข้อ ตามลำดับการฝึก รด.</p>
       </header>
       {practice && <p className="notice" role="status">{hint || "ฝึกแบบมีคำใบ้ เลือกทีละขั้นโดยไม่เก็บคะแนน"}</p>}
       <div className="sequence-grid">
         <details className="sequence-selection" key={isSubmitted ? "done" : selectedCards.length === targetStepCount ? "review" : "pick"} open={!isSubmitted && selectedCards.length === targetStepCount}>
-          <summary aria-live="polite">ดูและแก้ลำดับ {selectedCards.length}/{targetStepCount}</summary>
+          <summary aria-live="polite">{practice || isSubmitted ? "ดูลำดับ" : "ดูและแก้ลำดับ"} {selectedCards.length}/{targetStepCount}</summary>
           <section>
           <div className="flex items-center justify-between gap-3 mb-3">
-            <p className="caption">{isSubmitted ? 'ตรวจแล้ว ดูผลแต่ละข้อด้านล่าง' : 'ใช้ปุ่มขึ้น ลง หรือนำออก เพื่อแก้ลำดับ'}</p>
+            <p className="caption">{isSubmitted ? 'ตรวจแล้ว ดูผลแต่ละข้อด้านล่าง' : practice ? 'เริ่มใหม่ได้หากต้องการทบทวนอีกครั้ง' : 'ใช้ปุ่มขึ้น ลง หรือนำออก เพื่อแก้ลำดับ'}</p>
             {selectedCards.length > 0 && !isSubmitted && (
               <button className="text-button" onClick={resetGame}>
                 ล้าง
@@ -186,7 +186,7 @@ export const SequenceGame: React.FC<SequenceGameProps> = ({
                         />
                       ))}
                   </div>
-                  {!isSubmitted && (
+                  {!isSubmitted && !practice && (
                     <div className="sequence-controls">
                       <button
                         className="icon-button"

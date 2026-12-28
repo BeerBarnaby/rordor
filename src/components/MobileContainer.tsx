@@ -1,5 +1,5 @@
 "use client";
-import { ReactNode } from "react";
+import { ReactNode, useEffect, useRef } from "react";
 import { House, BookOpen, ShieldCheck, ChartNoAxesColumn, Info, X, UserRound } from "lucide-react";
 import { PromMark } from './PromMark';
 
@@ -109,8 +109,13 @@ export function MobileContainer({
   onExitTraining,
   trainingTone = "standard",
 }: Props) {
+  const shell=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    const theme=new URLSearchParams(window.location.search).get("theme");
+    if(shell.current && (theme==="adventure"||theme==="tactical"))shell.current.dataset.theme=theme;
+  },[]);
   return (
-    <div className="app-shell" data-training-tone={focusMode ? trainingTone : undefined}>
+    <div ref={shell} className="app-shell" data-training-tone={focusMode ? trainingTone : undefined}>
       <a className="skip-link" href="#main-content">
         ข้ามไปเนื้อหา
       </a>
