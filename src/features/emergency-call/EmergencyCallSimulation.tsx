@@ -18,9 +18,10 @@ function shuffle<T>(items: T[]): T[] {
 
 export function EmergencyCallSimulation({
   onCompleteStep,
-  scenario, practice,
+  scenario, practice, relay,
 }: {
   practice?: boolean;
+  relay?: "caller" | "runner";
   onCompleteStep: (score: number, mistakes: string[]) => void;
   scenario: ScenarioVariant;
 }) {
@@ -73,8 +74,9 @@ export function EmergencyCallSimulation({
         : { ...previous, [field.id]: { state, feedback: option.feedback } },
     );
   }
-  if(!connected) return <section className="field-phone">
+  if(!connected && relay!=="caller") return <section className="field-phone">
     <p>โทรศัพท์จำลอง · ไม่มีการโทรจริง</p>
+    {relay==="runner" && <p>ย้อนฝึกโทรขณะที่เพื่อนไปเอา AED</p>}
     <h1 className="page-title">แจ้งเหตุ 1669</h1>
     <output aria-live="polite">{dial || "– – – –"}</output>
     <div>{["1","2","3","4","5","6","7","8","9","ล้าง","0","ลบ"].map(k=>
@@ -87,7 +89,7 @@ export function EmergencyCallSimulation({
     <div className="page-stack training-screen call-training">
       <header>
         <div className="training-title-row"><h1 className="page-title">แจ้งเหตุ 1669</h1><span>คำถาม {index + 1}/{fields.length}</span></div>
-        <p className="caption mt-2">สายจำลอง ไม่มีการโทรจริง</p>
+        <p className="caption mt-2">{relay==="caller"?"เพื่อนต่อสายให้แล้ว · คุยผ่านลำโพงจำลอง":"สายจำลอง ไม่มีการโทรจริง"}</p>
       </header>
       {!finished ? (
         <>

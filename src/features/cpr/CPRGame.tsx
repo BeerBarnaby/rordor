@@ -205,7 +205,7 @@ export const CPRGame: React.FC<CPRGameProps> = ({
   return (
     <div className="page-stack training-screen cpr-training" data-mode={mode}>
       {showTrainingHeader && <header>
-        <div className="training-title-row"><h1 className="page-title">ฝึกจังหวะ CPR</h1><span>{practice?"ทบทวน":"ขั้น 3/3"}</span></div>
+        <div className="training-title-row"><h1 className="page-title">ฝึกจังหวะ CPR</h1><span>{practice?"ทบทวน":"ช่วง 3/4"}</span></div>
         {mode !== 'compressing' && <p className="caption mt-2">ฝึกด้วยการแตะหน้าจอ ไม่ใช่การวัดแรงกดหรือความลึกจริง</p>}
       </header>}
       {practice && (mode==="ready"||mode==="compressing") && <button className="secondary-button" aria-pressed={guide} onClick={async()=>{
@@ -350,10 +350,10 @@ export const CPRGame: React.FC<CPRGameProps> = ({
             <Sparkles className="cpr-finish-spark cpr-finish-spark-right" aria-hidden="true" />
             <p className="protocol-code">ทำครบ {totalSets} เซ็ต</p>
             <h2 className="page-title">ภารกิจ CPR สำเร็จ</h2>
-            <p>คุณแตะจนครบทุกเซ็ตแล้ว ดูผลการฝึกได้เลย</p>
+            <p>{practice ? "แตะครบทุกเซ็ตแล้ว ดูผลการฝึกได้เลย" : "แตะครบทุกเซ็ตแล้ว ลองทบทวนลำดับตั้งแต่เริ่มจนจบ"}</p>
           </div>
           <button className="primary-button cpr-action-button" onClick={handleFinish} disabled={actionDelay > 0}>
-            {actionDelay > 0 ? `กำลังสรุปผล · ${actionDelay}` : practice ? "ดูผลการทบทวน" : "ดูผลการฝึกหลัก"}
+            {actionDelay > 0 ? `กำลังสรุปผล · ${actionDelay}` : practice ? "ดูผลการทบทวน" : "ทบทวนลำดับการช่วยเหลือ"}
             <ArrowRight size={20} />
           </button>
         </section>

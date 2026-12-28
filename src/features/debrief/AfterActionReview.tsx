@@ -5,12 +5,14 @@ import { INITIAL_SEQUENCE_CARDS } from "@/data/scenarios";
 import { nextPracticeFor } from '@/lib/trainingReview';
 export function AfterActionReview({
   result,
+  sceneNotes,
   onRetryMission,
   onGoHome,
   onLearn,
   syncMessage = '', pendingCount = 0, onRetrySync,
 }: {
   result: MissionResult;
+  sceneNotes?: string[];
   onRetryMission: () => void;
   onGoHome: () => void;
   onLearn: (topic?: string) => void;
@@ -55,6 +57,11 @@ export function AfterActionReview({
           {result.scenarioTitle} · {result.completedAt}
         </p>
       </header>
+      {sceneNotes && <aside className="incident-notes">
+        <h2 className="section-title">การตัดสินใจในฉาก · ไม่คิดคะแนน</h2>
+        {sceneNotes.length ? <><p>จุดที่ได้ลองใหม่</p><ul>{sceneNotes.map(line=><li key={line}>{line}</li>)}</ul></> :
+          <p>คุณผ่านทั้ง 4 จุดโดยไม่ต้องลองใหม่</p>}
+      </aside>}
       <section className="review-next" aria-labelledby="review-next-title">
         <p className="protocol-code">{nextPractice.needsReview ? 'ฝึกต่อเรื่องนี้ก่อน' : 'ทบทวนต่อได้'}</p>
         <h2 id="review-next-title" className="section-title">{nextPractice.title}</h2>

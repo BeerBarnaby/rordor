@@ -73,7 +73,7 @@ export function HomeDashboard({
 }: Props) {
   const continuing = currentStep !== undefined;
   const currentLabel = continuing
-    ? steps[Math.min(currentStep, steps.length - 1)].title
+    ? ["ประเมินเหตุ", "แจ้งเหตุ 1669", "ฝึกจังหวะ CPR", "ทบทวนลำดับ"][currentStep]
     : null;
   const localGame = getGameProgress(progress);
   const game = player?.xp == null ? localGame : getLevelProgress(player.xp, localGame.completedTopicCount);
@@ -97,9 +97,9 @@ export function HomeDashboard({
     <section className="field-hero">
       <FieldScene />
       <div className="field-copy">
-        <p className="field-tag">ภารกิจหลัก　/　3 ช่วง · 5 นาที</p>
+        <p className="field-tag">ภารกิจหลัก　/　4 ช่วง · ประมาณ 5 นาที</p>
         <h1>{continuing ? <>พร้อมฝึกต่อ<br/>กันไหม?</> : <>เพื่อนล้มลงตรงหน้า<br/>คุณจะทำอย่างไร?</>}</h1>
-        <p>{continuing ? 'พักไว้ช่วงที่ '+(Number(currentStep)+1)+' จาก 3' : 'ลองประเมินเหตุ แจ้ง 1669 และฝึกจังหวะ CPR'}</p>
+        <p>{continuing ? 'พักไว้ช่วงที่ '+(Number(currentStep)+1)+' จาก 4' : 'ลองประเมินเหตุ แจ้ง 1669 และฝึกจังหวะ CPR'}</p>
         <button className="primary-button" onClick={onStart}>{continuing ? 'ฝึกต่อ · '+currentLabel : last ? 'ฝึกอีกครั้ง' : 'เริ่มภารกิจ'} <ArrowRight size={20}/></button>
         <small>{player ? 'ใช้โปรไฟล์ '+player.displayName : 'ฝึกได้โดยไม่ต้องเข้าสู่ระบบ'} · ไม่มีการโทรจริง</small>
       </div>

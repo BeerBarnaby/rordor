@@ -141,6 +141,7 @@ export const SequenceGame: React.FC<SequenceGameProps> = ({
     <div className="page-stack training-screen sequence-training">
       <header>
         <h1 className="page-title">{situation}</h1>
+        {!practice && <p className="caption">ช่วงที่ 4 จาก 4 · เรียงตามบทเรียน รด. หลังฝึกสถานการณ์</p>}
         <p className="mt-2">{isSubmitted ? "ทบทวนผลด้านล่าง" : selectedCards.length===targetStepCount ? "พร้อมตรวจลำดับแล้ว" : selectedCards.length ? "ต่อไปคุณจะทำอะไร?" : "คุณจะทำอะไรเป็นอย่างแรก?"}</p>
         <p className="caption mt-2">เลือก {targetStepCount} จาก {INITIAL_SEQUENCE_CARDS.length} ข้อ ตามลำดับการฝึก รด.</p>
       </header>
@@ -283,7 +284,7 @@ export const SequenceGame: React.FC<SequenceGameProps> = ({
               ลองอีกครั้ง
             </button>
             <button className="primary-button" onClick={handleProceed}>
-              {practice ? "ดูผลการทบทวน" : "ไปแจ้งเหตุ 1669"}
+              {practice ? "ดูผลการทบทวน" : "ดูผลภารกิจ"}
               <ArrowRight size={20} />
             </button>
           </div>

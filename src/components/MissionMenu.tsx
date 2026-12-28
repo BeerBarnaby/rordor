@@ -12,14 +12,14 @@ export function MissionMenu({ continuing, onMain, onAED, onDrill }: { onDrill: (
       <section className="mission-choice mission-choice-main" aria-labelledby="core-mission-title">
         <div className="mission-choice-heading">
           <div><span className="mission-choice-label">ภารกิจหลัก</span><h2 id="core-mission-title">ช่วยเพื่อนหมดสติ</h2><p>ประเมินเหตุ โทรแจ้ง และเริ่ม CPR</p></div>
-          <Image src="/images/training/lesson-assessment-v1.png" width={1586} height={992} sizes="120px" alt="" />
+          <Image src="/images/training/incident-field.webp" width={1586} height={992} sizes="120px" alt="" />
         </div>
         <ol className="mission-mini-route" aria-label="เส้นทางภารกิจหลัก">
           <li><ShieldCheck size={18} aria-hidden="true" /><span>ประเมินเหตุ</span></li>
           <li><PhoneCall size={18} aria-hidden="true" /><span>โทร 1669</span></li>
           <li><Timer size={18} aria-hidden="true" /><span>จังหวะ CPR</span></li>
         </ol>
-        <p className="mission-choice-meta">3 ขั้น · ประมาณ 5 นาที · มีสรุปผล{continuing && <span>มีภารกิจที่ฝึกค้างไว้ในหน้านี้</span>}</p>
+        <p className="mission-choice-meta">ต่อด้วยทบทวนลำดับ · รวมประมาณ 5 นาที{continuing && <span>มีภารกิจที่ฝึกค้างไว้ในหน้านี้</span>}</p>
         <button className="primary-button" onClick={onMain}>{continuing ? 'ฝึกต่อ' : 'เริ่มฝึก'}<ArrowRight size={20} aria-hidden="true" /></button>
       </section>
       <section className="mission-choice mission-choice-extra" aria-labelledby="aed-mission-title">

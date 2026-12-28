@@ -1,10 +1,11 @@
 "use client";
 
 import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { FieldScene } from "@/components/FieldScene";
+import { Incident, IncidentPicture, type SceneReport } from "@/features/mission/Incident";
+import { ROTC_CPR_STEPS } from "@/data/rotcProtocol";
 import { MissionMenu } from '@/components/MissionMenu';
 import { MobileContainer } from "@/components/MobileContainer";
-import { HomeDashboard, TrainingSteps } from "@/components/HomeDashboard";
+import { HomeDashboard } from "@/components/HomeDashboard";
 import { AboutModal } from "@/components/AboutModal";
 import { PlayerModal } from "@/components/PlayerModal";
 import { LearningCenter } from "@/features/learning/LearningCenter";
@@ -37,7 +38,7 @@ import {
 
 type TabType = "home" | "learn" | "mission" | "results" | "about";
 type MissionPhase =
-  "opening" | "sequence" | "call1669" | "cpr" | "debrief";
+  "opening" | "scene" | "sequence" | "call1669" | "cpr" | "debrief";
 
 function subscribeProgress(callback: () => void) {
   window.addEventListener("storage", callback);
@@ -78,7 +79,8 @@ export default function Home() {
 
   // Mission State
   const [missionPhase, setMissionPhase] = useState<MissionPhase>("opening");
-  const [sequenceScore, setSequenceScore] = useState<number>(0);
+  const [sceneReport,setSceneReport] = useState<SceneReport|null>(null);
+  const [rhythm,setRhythm] = useState({score:0,bpm:0});
   const [callScore, setCallScore] = useState<number>(0);
   const [collectedMistakes, setCollectedMistakes] = useState<string[]>([]);
   const [startTimeMs, setStartTimeMs] = useState<number>(0);
@@ -161,7 +163,8 @@ export default function Home() {
     setActiveTab("mission");
     setAttemptKey((previous) => previous + 1);
     setMissionPhase("opening");
-    setSequenceScore(0);
+    setSceneReport(null);
+    setRhythm({score:0,bpm:0});
     setCallScore(0);
     setCollectedMistakes([]);
     actualTimeline.current = [];
@@ -170,11 +173,7 @@ export default function Home() {
 
   const handleSequenceComplete = (score: number, mistakes: string[]) => {
     recordEvent('จบแบบฝึกจัดลำดับ', score >= 80);
-    setSequenceScore(score);
-    if (mistakes.length > 0) {
-      setCollectedMistakes((prev) => [...prev, ...mistakes]);
-    }
-    setMissionPhase("call1669");
+    finishMainMission(rhythm.score, rhythm.bpm, score, mistakes);
   };
 
   const handleCallComplete = (score: number, mistakes: string[]) => {
@@ -188,10 +187,11 @@ export default function Home() {
 
   const handleCprComplete = (rhythmScore: number, avgBpm: number) => {
     recordEvent('จบการฝึกจังหวะด้วยการแตะ', rhythmScore >= 70, `จังหวะเฉลี่ย ${avgBpm} ครั้ง/นาที`);
-    finishMainMission(rhythmScore, avgBpm);
+    setRhythm({score:rhythmScore,bpm:avgBpm});
+    setMissionPhase("sequence");
   };
 
-  const finishMainMission = (rhythmScore: number, avgBpm: number) => {
+  const finishMainMission = (rhythmScore: number, avgBpm: number, sequenceScore: number, sequenceMistakes: string[]) => {
 
     // Build Final Mission Result & Save Progress
     const totalTimeSeconds = Math.max(
@@ -226,7 +226,7 @@ export default function Home() {
       cprAverageBpm: avgBpm,
       cprRhythmScore: rhythmScore,
       callCompletenessScore: callScore,
-      mistakes: [...collectedMistakes],
+      mistakes: [...collectedMistakes, ...sequenceMistakes],
     };
 
     setCurrentResult(result);
@@ -282,7 +282,7 @@ export default function Home() {
             inProgress
               ? Math.max(
                   0,
-                  ["sequence", "call1669", "cpr"].indexOf(missionPhase),
+                  ["scene", "call1669", "cpr", "sequence"].indexOf(missionPhase),
                 )
               : undefined
           }
@@ -311,19 +311,17 @@ export default function Home() {
       {standaloneAED && <div hidden={activeTab !== 'mission' || missionMenu}><AEDPractice active={activeTab === 'mission' && !missionMenu && !exitConfirmation} onClose={() => { setStandaloneAED(false); setMissionMenu(true); }} /></div>}
       {startTimeMs > 0 && (
         <div key={attemptKey} hidden={activeTab !== "mission" || standaloneAED || drill !== null || missionMenu}>
-          {missionPhase === "sequence" && (
-            <div>
-              <TrainingSteps
-                current={["sequence", "call1669", "cpr"].indexOf(
-                  missionPhase,
-                )}
-              />
-            </div>
-          )}
+          {missionPhase === "scene" && <Incident scenario={scenario}
+            active={focusMode && !drill && !standaloneAED && !exitConfirmation}
+            onDone={report=>{
+              setSceneReport(report);
+              recordEvent(report.relay==="caller"?"เพื่อนช่วยโทรแจ้งเหตุ":"เพื่อนช่วยไปเอา AED",true);
+              setMissionPhase("call1669");
+            }}/>}
           {missionPhase === "opening" && (
             <div className="page-stack training-screen">
               <header>
-                <FieldScene />
+                <IncidentPicture scenario={scenario}/>
                 <p className="protocol-code">สถานการณ์จำลอง</p>
                 <h1 className="page-title">{scenario.title}</h1>
                 <p className="lead mt-3">
@@ -331,7 +329,7 @@ export default function Home() {
                 </p>
               </header>
               <p className="caption">
-                3 ขั้นตอน · ประมาณ 5 นาที
+                ประเมินเหตุ · แจ้ง 1669 · ฝึกจังหวะ · ทบทวนลำดับ
               </p>
               <SimulationNotice />
               <button
@@ -339,10 +337,10 @@ export default function Home() {
                 onClick={() => {
                   setStartTimeMs(Date.now());
                   actualTimeline.current = [{ timestamp: '00:00', title: 'เริ่มสถานการณ์จำลอง', isSuccess: true }];
-                  setMissionPhase("sequence");
+                  setMissionPhase("scene");
                 }}
               >
-                ลงมือฝึก
+                เข้าสู่เหตุการณ์
                 <ArrowRight size={20} />
               </button>
             </div>
@@ -350,13 +348,14 @@ export default function Home() {
 
           {/* Phase 2: Sequence Game */}
           {missionPhase === "sequence" && (
-            <SequenceGame situation={scenario.title} onCompleteStep={handleSequenceComplete} />
+            <SequenceGame situation="ทบทวนลำดับการช่วยเหลือ" onCompleteStep={handleSequenceComplete} />
           )}
 
           {/* Phase 3: Emergency 1669 Call Simulation */}
           {missionPhase === "call1669" && (
             <EmergencyCallSimulation
               scenario={scenario}
+              relay={sceneReport?.relay}
               onCompleteStep={handleCallComplete}
             />
           )}
@@ -370,6 +369,7 @@ export default function Home() {
           {missionPhase === "debrief" && currentResult && (
             <>
               <AfterActionReview
+                sceneNotes={sceneReport?.retries.map(i=>ROTC_CPR_STEPS[i].feedback)}
                 result={currentResult}
                 onRetryMission={handleStartMission}
                 onGoHome={() => setActiveTab("home")}
