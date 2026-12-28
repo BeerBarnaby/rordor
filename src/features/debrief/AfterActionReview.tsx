@@ -49,7 +49,7 @@ export function AfterActionReview({
   return (
     <div className="page-stack results-screen">
       <header>
-        <p className="protocol-code">สรุปหลังฝึก</p>
+        <p className="protocol-code">สมุดฝึก · สรุปภารกิจ</p>
         <h1 className="page-title">ผลการฝึก</h1>
         <p className="caption mt-2">
           {result.scenarioTitle} · {result.completedAt}
@@ -75,7 +75,7 @@ export function AfterActionReview({
         </section>
       </div>
       <section className="skill-breakdown section-rule" aria-labelledby="skill-breakdown-title">
-        <h2 id="skill-breakdown-title" className="section-title">ผลแยกตามทักษะ</h2>
+        <h2 id="skill-breakdown-title" className="section-title">ผลแยกตามทักษะ</h2><p className="caption">คะแนนจากสถานการณ์จำลอง ไม่ใช้รับรองทักษะภาคปฏิบัติ</p>
         {[
           ["ลำดับการช่วยเหลือ", result.skillScores.sequence, `เรียงถูก ${Math.round((result.skillScores.sequence * sequenceTotal) / 100)} จาก ${sequenceTotal} ตำแหน่ง`],
           ["แจ้งเหตุ 1669", result.callCompletenessScore, `คะแนนความครบถ้วนจาก 6 คำถาม`],

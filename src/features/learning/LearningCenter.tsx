@@ -43,11 +43,12 @@ const modules = [
   },
 ];
 export function LearningCenter({
-  onStartMission,
+  onStartMission, onDrill,
   onPracticeAED,
   progress,
   initialTopic = null,
 }: {
+  onDrill: (id: "assessment"|"call1669"|"cpr")=>void;
   onStartMission: () => void;
   onPracticeAED: () => void;
   progress: UserProgress;
@@ -132,7 +133,8 @@ export function LearningCenter({
           >
             <section className="lesson-intro">
               <Image src={activeModule!.cover} alt="" width={1536} height={1024} sizes="(min-width: 768px) 240px, 160px" />
-              <div><p>{topic.description}</p></div>
+              <div><p>{topic.description}</p>
+              {selected!=="aed" && <button className="secondary-button mt-3" onClick={()=>onDrill(selected==="call1669"||selected==="cpr"?selected:"assessment")}>ลองฝึกบทนี้ · ไม่เก็บคะแนน <ArrowRight size={18}/></button>}</div>
             </section>
             <section>
               <h2 className="section-title">ขั้นตอนสำคัญ</h2>

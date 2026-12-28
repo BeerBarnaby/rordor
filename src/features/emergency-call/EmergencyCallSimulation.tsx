@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowRight, CircleAlert, CircleCheck, CircleX, RotateCcw } from "lucide-react";
 import { getEmergencyCallFields } from "@/data/scenarios";
 import { AnswerOption, FeedbackPanel } from "@/components/TrainingUI";
@@ -18,11 +18,17 @@ function shuffle<T>(items: T[]): T[] {
 
 export function EmergencyCallSimulation({
   onCompleteStep,
-  scenario,
+  scenario, practice,
 }: {
+  practice?: boolean;
   onCompleteStep: (score: number, mistakes: string[]) => void;
   scenario: ScenarioVariant;
 }) {
+  const [voiceError,setVoiceError]=useState(false);
+
+  const [dial,setDial]=useState("");
+  const [connected,setConnected]=useState(false);
+  const [dialError,setDialError]=useState(false);
   const [fields] = useState(() =>
     getEmergencyCallFields(scenario).map((field) => ({
       ...field,
@@ -39,6 +45,7 @@ export function EmergencyCallSimulation({
   const [finished, setFinished] = useState(false);
   const field = fields[index];
   const answer = answers[field.id];
+  useEffect(()=>()=>{ window.speechSynthesis?.cancel() },[index,answer]);
   const correctCount = Object.values(firstAnswers).filter((a) => a.state === "correct").length;
   const score = Math.round(
     (Object.values(firstAnswers).reduce(
@@ -66,6 +73,16 @@ export function EmergencyCallSimulation({
         : { ...previous, [field.id]: { state, feedback: option.feedback } },
     );
   }
+  if(!connected) return <section className="field-phone">
+    <p>โทรศัพท์จำลอง · ไม่มีการโทรจริง</p>
+    <h1 className="page-title">แจ้งเหตุ 1669</h1>
+    <output aria-live="polite">{dial || "– – – –"}</output>
+    <div>{["1","2","3","4","5","6","7","8","9","ล้าง","0","ลบ"].map(k=>
+      <button key={k} onClick={()=>{setDialError(false);setDial(k==="ล้าง"?"":k==="ลบ"?dial.slice(0,-1):(dial+k).slice(0,4))}}>{k}</button>
+    )}</div>
+    {dialError && <p role="alert">ตรวจหมายเลขอีกครั้ง แล้วกด 1669</p>}
+    <button className="primary-button" onClick={()=>{if(dial==="1669"){setConnected(true);window.scrollTo(0,0)}else setDialError(true)}}>เริ่มสนทนาจำลอง</button>
+  </section>
   return (
     <div className="page-stack training-screen call-training">
       <header>
@@ -78,6 +95,14 @@ export function EmergencyCallSimulation({
           {index > 0 && <details className="reference-details call-history"><summary>บทสนทนาก่อนหน้า ({index})</summary>{fields.slice(0, index).map(item => <div className="call-history-pair" key={item.id}><p><strong>เจ้าหน้าที่:</strong> {item.question.replace(/^เจ้าหน้าที่ 1669: /, '').replaceAll('"', '')}</p><p><strong>คุณ:</strong> {item.options.find(option => option.id === answers[item.id]?.optionId)?.text}</p></div>)}</details>}
           <div key={field.id} className="conversation-prompt call-bubble">
             <p className="operator-label">เจ้าหน้าที่ 1669</p>
+            <button className="secondary-button" onClick={()=>{
+              if(!("speechSynthesis" in window)){setVoiceError(true);return}
+              window.speechSynthesis.cancel();
+              const line=new SpeechSynthesisUtterance(field.question);
+              line.lang="th-TH";line.onerror=e=>{if(e.error!=="canceled"&&e.error!=="interrupted")setVoiceError(true)};
+              window.speechSynthesis.speak(line);
+            }}>ฟังคำถาม</button>
+            {voiceError && <p role="status">เครื่องนี้เล่นเสียงไม่ได้ อ่านคำถามด้านล่างได้เลย</p>}
             <blockquote>
               {field.question
                 .replace(/^เจ้าหน้าที่ 1669: /, "")
@@ -169,7 +194,7 @@ export function EmergencyCallSimulation({
             className="primary-button self-start"
             onClick={() => onCompleteStep(score, mistakes)}
           >
-            ไปฝึกจังหวะ CPR
+            {practice ? "ดูผลการทบทวน" : "ไปฝึกจังหวะ CPR"}
             <ArrowRight size={20} />
           </button>
         </>

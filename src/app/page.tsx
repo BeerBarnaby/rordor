@@ -54,6 +54,8 @@ export default function Home() {
   const [activeTab, setActiveTab] = useState<TabType>("home");
   const [isAboutOpen, setIsAboutOpen] = useState<boolean>(false);
   const [isPlayerOpen, setIsPlayerOpen] = useState<boolean>(false);
+  const [drill,setDrill] = useState<"assessment"|"call1669"|"cpr"|null>(null);
+  const [practiceScore,setPracticeScore] = useState<number|null>(null);
   const [standaloneAED, setStandaloneAED] = useState(false);
   const [missionMenu, setMissionMenu] = useState(false);
   const [learningTopic, setLearningTopic] = useState<string | null>(null);
@@ -101,13 +103,20 @@ export default function Home() {
     setLeaderboardLoading(true);
     setLeaderboardRefresh(value => value + 1);
   });
-  const focusMode = activeTab === "mission" && !missionMenu && (inProgress || standaloneAED);
+  const focusMode = activeTab === "mission" && !missionMenu && (inProgress || standaloneAED || Boolean(drill));
   const continueTraining = () => {
     setMissionMenu(false);
     setStandaloneAED(false);
     if (inProgress) setActiveTab("mission");
     else handleStartMission();
   };
+  function startDrill(id:"assessment"|"call1669"|"cpr"){
+    setStandaloneAED(false);
+    setDrill(id);
+    setPracticeScore(null);
+    setMissionMenu(false);
+    setActiveTab("mission");
+  }
   const startAEDMission = () => {
     setMissionMenu(false);
     setStandaloneAED(true);
@@ -116,7 +125,7 @@ export default function Home() {
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
-  }, [activeTab, missionPhase]);
+  }, [activeTab, missionPhase, drill, practiceScore, missionMenu]);
 
   useEffect(() => {
     let active = true;
@@ -251,7 +260,7 @@ export default function Home() {
       playerName={player?.displayName}
       focusMode={focusMode}
       trainingTone={standaloneAED ? "aed" : "standard"}
-      onExitTraining={() => setExitConfirmation(true)}
+      onExitTraining={() => {window.speechSynthesis?.cancel();setExitConfirmation(true)}}
     >
       {/* 1. HOME TAB */}
       {(activeTab === "home" || activeTab === "results") && (
@@ -282,14 +291,26 @@ export default function Home() {
 
       {/* 2. LEARN TAB */}
       {activeTab === "learn" && (
-        <LearningCenter key={learningTopic ?? "index"} progress={userProgress} initialTopic={learningTopic} onStartMission={continueTraining} onPracticeAED={startAEDMission} />
+        <LearningCenter onDrill={startDrill} key={learningTopic ?? "index"} progress={userProgress} initialTopic={learningTopic} onStartMission={continueTraining} onPracticeAED={startAEDMission} />
       )}
 
       {/* 3. MISSION TAB / FLOW */}
-      {activeTab === 'mission' && missionMenu && <MissionMenu continuing={inProgress} onMain={continueTraining} onAED={startAEDMission} />}
+      {activeTab === 'mission' && missionMenu && <MissionMenu continuing={inProgress} onMain={continueTraining} onAED={startAEDMission} onDrill={startDrill} />}
+      {drill && (practiceScore !== null ?
+        <section className="training-screen page-stack">
+          <h1 className="page-title">ผลการทบทวน</h1>
+          <p className="score-number">{practiceScore} / 100</p>
+          <p>คะแนนรอบนี้ไม่บันทึกในประวัติ และไม่รับรองทักษะภาคปฏิบัติ</p>
+          <button className="primary-button" onClick={()=>setPracticeScore(null)}>ลองอีกครั้ง</button>
+          <button className="secondary-button" onClick={()=>{setDrill(null);setPracticeScore(null);setMissionMenu(true)}}>เลือกภารกิจอื่น</button>
+        </section> :
+        drill==="assessment" ? <SequenceGame practice situation={scenario.title} onCompleteStep={score=>setPracticeScore(score)}/> :
+        drill==="call1669" ? <EmergencyCallSimulation practice scenario={scenario} onCompleteStep={score=>setPracticeScore(score)}/> :
+        <CPRGame practice active={!exitConfirmation} onCompleteStep={score=>setPracticeScore(score)}/>
+      )}
       {standaloneAED && <div hidden={activeTab !== 'mission' || missionMenu}><AEDPractice active={activeTab === 'mission' && !missionMenu && !exitConfirmation} onClose={() => { setStandaloneAED(false); setMissionMenu(true); }} /></div>}
       {startTimeMs > 0 && (
-        <div key={attemptKey} hidden={activeTab !== "mission" || standaloneAED || missionMenu}>
+        <div key={attemptKey} hidden={activeTab !== "mission" || standaloneAED || drill !== null || missionMenu}>
           {missionPhase === "sequence" && (
             <div>
               <TrainingSteps
@@ -342,7 +363,7 @@ export default function Home() {
 
           {/* Phase 4: CPR Rhythm Game */}
           {missionPhase === "cpr" && (
-            <CPRGame onCompleteStep={handleCprComplete} active={activeTab === 'mission' && !missionMenu && !standaloneAED && !exitConfirmation} />
+            <CPRGame onCompleteStep={handleCprComplete} active={activeTab === 'mission' && !missionMenu && !standaloneAED && !drill && !exitConfirmation} />
           )}
 
           {/* Phase 6: After Action Review (AAR) */}
@@ -365,7 +386,7 @@ export default function Home() {
 
       {/* About Modal */}
       <AppDialog open={exitConfirmation} onClose={() => setExitConfirmation(false)} title="ออกจากการฝึก?">
-        <div className="dialog-body page-stack"><p>{standaloneAED ? 'โหมดทบทวนไม่บันทึกคะแนน เมื่อกลับเข้ามาจะเริ่มใหม่' : 'พักการฝึกไว้ก่อนได้ ขั้นตอนนี้จะยังไม่ถือว่าฝึกจบ'}</p><button className="primary-button" onClick={() => setExitConfirmation(false)}>ฝึกต่อ</button><button className="secondary-button" onClick={() => { setExitConfirmation(false); setStandaloneAED(false); setActiveTab('home'); }}>กลับหน้าแรก</button></div>
+        <div className="dialog-body page-stack"><p>{standaloneAED || drill ? 'โหมดทบทวนไม่บันทึกคะแนน เมื่อกลับเข้ามาจะเริ่มใหม่' : 'พักการฝึกไว้ก่อนได้ ขั้นตอนนี้จะยังไม่ถือว่าฝึกจบ'}</p><button className="primary-button" onClick={() => setExitConfirmation(false)}>ฝึกต่อ</button><button className="secondary-button" onClick={() => { setExitConfirmation(false); setDrill(null); setPracticeScore(null); setStandaloneAED(false); setActiveTab('home'); }}>กลับหน้าแรก</button></div>
       </AppDialog>
       <AboutModal isOpen={isAboutOpen} onClose={() => setIsAboutOpen(false)} />
       <PlayerModal

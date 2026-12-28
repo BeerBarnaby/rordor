@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import { ArrowRight, ShieldCheck, PhoneCall, Timer } from 'lucide-react';
 
-export function MissionMenu({ continuing, onMain, onAED }: { continuing: boolean; onMain: () => void; onAED: () => void }) {
+export function MissionMenu({ continuing, onMain, onAED, onDrill }: { onDrill: (id: "assessment" | "call1669" | "cpr") => void; continuing: boolean; onMain: () => void; onAED: () => void }) {
   return <section className="mission-menu">
     <header className="mission-menu-heading">
       <p className="protocol-code">ฝึกสถานการณ์</p>
@@ -31,6 +31,13 @@ export function MissionMenu({ continuing, onMain, onAED }: { continuing: boolean
         <p className="mission-choice-meta">เลือกฝึกได้ · ไม่เพิ่ม XP</p>
         <button className="secondary-button" onClick={onAED}>ฝึกใช้ AED<ArrowRight size={20} aria-hidden="true" /></button>
       </section>
+    </div>
+    <h2 className="section-title">ฝึกเฉพาะทักษะ</h2>
+    <p className="caption">ทบทวนโดยไม่เก็บคะแนนหรือเพิ่ม XP</p>
+    <div className="drill-menu">
+      <button className="secondary-button" onClick={()=>onDrill("assessment")}>ลำดับการช่วยเหลือ</button>
+      <button className="secondary-button" onClick={()=>onDrill("call1669")}>แจ้งเหตุ 1669</button>
+      <button className="secondary-button" onClick={()=>onDrill("cpr")}>จังหวะ CPR</button>
     </div>
     <p className="mission-menu-note">เป็นการฝึกจำลอง ไม่โทร 1669 จริง และไม่ทดแทนการฝึกภาคปฏิบัติ</p>
   </section>;

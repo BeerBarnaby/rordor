@@ -15,12 +15,13 @@ import {
 } from "lucide-react";
 
 interface SequenceGameProps {
+  practice?: boolean;
   situation: string;
   onCompleteStep: (score: number, mistakes: string[]) => void;
 }
 
 export const SequenceGame: React.FC<SequenceGameProps> = ({
-  onCompleteStep, situation,
+  onCompleteStep, situation, practice,
 }) => {
   const [availableCards, setAvailableCards] = useState<SequenceCardItem[]>(() =>
     [...INITIAL_SEQUENCE_CARDS].sort(() => Math.random() - 0.5),
@@ -30,6 +31,7 @@ export const SequenceGame: React.FC<SequenceGameProps> = ({
   const [feedbackList, setFeedbackList] = useState<
     { isCorrect: boolean; text: string }[]
   >([]);
+  const [hint,setHint] = useState("");
   const [score, setScore] = useState<number>(0);
   const targetStepCount = INITIAL_SEQUENCE_CARDS.filter(
     (card) => card.isCorrect,
@@ -55,17 +57,22 @@ export const SequenceGame: React.FC<SequenceGameProps> = ({
     setSelectedCards([]);
     setIsSubmitted(false);
     setFeedbackList([]);
-    setScore(0);
+    setScore(0); setHint("");
   }, []);
 
   const handleSelectCard = (card: SequenceCardItem) => {
     if (isSubmitted || selectedCards.length >= targetStepCount) return;
+    if(practice && (!card.isCorrect || card.correctOrder!==selectedCards.length+1)){
+      setHint(card.feedbackIfWrong || "ลองเลือกขั้นตอนอื่น");return;
+    }
+    setHint(practice ? card.feedbackIfCorrect || "เลือกขั้นตอนถัดไป" : "");
     setAvailableCards((prev) => prev.filter((c) => c.id !== card.id));
     setSelectedCards((prev) => [...prev, card]);
   };
 
   const handleDeselectCard = (card: SequenceCardItem) => {
     if (isSubmitted) return;
+    setHint("");
     setSelectedCards((prev) => prev.filter((c) => c.id !== card.id));
     setAvailableCards((prev) => [...prev, card]);
   };
@@ -137,6 +144,7 @@ export const SequenceGame: React.FC<SequenceGameProps> = ({
         <p className="mt-2">{isSubmitted ? "ทบทวนผลด้านล่าง" : selectedCards.length===targetStepCount ? "พร้อมตรวจลำดับแล้ว" : selectedCards.length ? "ต่อไปคุณจะทำอะไร?" : "คุณจะทำอะไรเป็นอย่างแรก?"}</p>
         <p className="caption mt-2">เลือก 7 จาก 9 ข้อ ตามลำดับการฝึก รด.</p>
       </header>
+      {practice && <p className="notice" role="status">{hint || "ฝึกแบบมีคำใบ้ เลือกทีละขั้นโดยไม่เก็บคะแนน"}</p>}
       <div className="sequence-grid">
         <details className="sequence-selection" key={isSubmitted ? "done" : selectedCards.length === targetStepCount ? "review" : "pick"} open={!isSubmitted && selectedCards.length === targetStepCount}>
           <summary aria-live="polite">ดูและแก้ลำดับ {selectedCards.length}/{targetStepCount}</summary>
@@ -275,7 +283,7 @@ export const SequenceGame: React.FC<SequenceGameProps> = ({
               ลองอีกครั้ง
             </button>
             <button className="primary-button" onClick={handleProceed}>
-              ไปแจ้งเหตุ 1669
+              {practice ? "ดูผลการทบทวน" : "ไปแจ้งเหตุ 1669"}
               <ArrowRight size={20} />
             </button>
           </div>
