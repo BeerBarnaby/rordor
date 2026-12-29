@@ -56,10 +56,10 @@
 @media(prefers-reduced-motion:no-preference){
 .field-flag{transform-origin:124px 74px;animation:flag-wave 3.4s ease-in-out infinite alternate}
 @keyframes flag-wave{to{transform:skewY(-4deg) scaleX(.93)}}
-.field-home,.call-bubble,.field-scene img{animation:field-enter .24s ease-out}
+.call-bubble{animation:field-enter .24s ease-out}
 @keyframes field-enter{from{opacity:0}}
 .field-lessons button,.primary-button{transition:transform .15s}
-.field-lessons button:active,.primary-button:active{transform:scale(.98)}
+
 }
 @media(prefers-reduced-motion:reduce){.app-shell *,.app-shell *::before,.app-shell *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 
@@ -218,3 +218,51 @@
   .mission-menu,.drill-list button,.mission-choice>button {transition:scale .12s ease}
 }
 @media(min-width:640px) and (max-width:820px){.field-scene:before{left:60%;bottom:6%}}
+
+/* One continuous scene under the heading and the companion. */
+.field-hero {position:relative;isolation:isolate;--paper:#faf6e9;background:var(--paper)}
+[data-theme=adventure] .field-hero {--paper:#ffedbd}
+[data-theme=tactical] .field-hero {--paper:#152637}
+.app-shell .field-hero .field-scene {background:none;mask-image:none}
+.field-landscape {position:absolute;inset:-9px;background:url("/images/training/training-ground.webp") center 52% / cover no-repeat;mask-image:linear-gradient(180deg,#000 64%,#000e 78%,transparent 98%)}
+.field-hero .field-scene:before {z-index:1;left:66%;bottom:4%;height:8%;width:36%;background:radial-gradient(ellipse,#56371d77,transparent 70%)}
+.field-hero .field-scene img {z-index:2;left:66%;height:88%;bottom:4%;filter:drop-shadow(1px 3px 2px #52331530)}
+.field-hero .field-scene .field-birds {inset:10% auto auto 33%;width:10%;height:auto;color:#294657;opacity:.7}
+.field-copy {padding-top:0}
+.field-copy h1 {margin-top:0;letter-spacing:-.02em}
+.field-lessons button img {background:var(--lesson-paper,#faf6ed)}
+.field-lessons button {border-bottom-color:#dedfd3}
+@media(min-width:640px){
+  .field-hero .field-scene {position:absolute;inset:0 0 0 20%;grid-area:auto}
+  .field-landscape {background-position:50% 48%;mask-image:linear-gradient(99deg,transparent 2%,#0001 16%,#0003 26%,#0009 40%,#000f 61%)}
+  .field-hero .field-scene img,.field-hero .field-scene:before {left:76%}
+  .field-hero .field-scene .field-birds {left:51%;width:7%}
+  .field-copy {padding-block:clamp(34px,4.5vw,56px);pointer-events:none}
+  .field-copy>* {pointer-events:auto;width:fit-content}
+  .field-copy p {max-width:94%;text-wrap:balance}
+}
+@media(prefers-reduced-motion:no-preference){
+  @keyframes prompt-in {from{opacity:.25;translate:0 9px}}
+  @keyframes arrive {from{opacity:0;translate:14px 0}}
+  @keyframes field-flight {0%{opacity:0;translate:-145% 45%}26%{opacity:.8}100%{translate:0 0}}
+  @keyframes wing {to{transform:scaleY(-.38)}}
+  .field-landscape {transform:translateX(var(--pan,0px));transition:transform .55s ease-out}
+  .field-hero .field-scene img {animation:arrive .52s ease-out}
+  .field-birds {animation:field-flight 4.4s ease-out}
+  .field-birds path {transform-box:fill-box;transform-origin:bottom;animation:wing .38s ease-in-out 10 alternate}
+  .field-birds path:nth-child(2){animation-delay:.16s}
+  .field-birds path:last-child{animation-delay:.35s}
+  .field-copy>*,.field-lessons button,.learning-screen,.mission-menu,.journal-history,.lesson-card {animation:prompt-in .28s ease-out backwards}
+  .field-copy p,.field-lessons button:nth-child(2){animation-delay:45ms}
+  .field-copy button,.field-lessons button:nth-child(3){animation-delay:90ms}
+  .field-lessons button:nth-child(4){animation-delay:135ms}
+  .app-shell :is(.field-lessons button,.lesson-card,.primary-button,.secondary-button,.nav-item) {transition:scale .12s,background-color .18s,border-color .18s}
+  .field-lessons img,.lesson-card img,.app-shell :is(.field-lessons button,.primary-button,.secondary-button,.nav-item) svg {transition:translate .22s ease-out,scale .22s ease-out}
+  .app-shell .nav-item[aria-current=page] svg {translate:0 -2px}
+  .app-shell :is(.primary-button,.secondary-button,.field-lessons button):focus-visible svg:last-child {translate:3px 0}
+  @media(hover:hover) and (pointer:fine){
+    .field-lessons button:hover img,.lesson-card:hover img {translate:0 -3px;scale:1.015}
+    .app-shell :is(.primary-button,.secondary-button,.field-lessons button):hover svg:last-child {translate:3px 0}
+    .field-lessons button:hover {border-color:var(--color-pine)}
+  }
+}

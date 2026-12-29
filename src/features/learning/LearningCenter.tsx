@@ -78,7 +78,7 @@ export function LearningCenter({
     openModule(null);
   }
   return (
-    <div className="page-stack learning-screen">
+    <div key={selected ?? "overview"} className="page-stack learning-screen">
       <header>
         <p className="protocol-code">
           {selected === 'aed' ? 'บทเรียนเสริม · สำหรับผู้สนใจ' : topic ? `บทเรียนหลัก ${activeModuleIndex + 1} จาก 3` : "คู่มือภาคสนาม"}
