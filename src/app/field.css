@@ -234,7 +234,7 @@
 .field-lessons button {border-bottom-color:#dedfd3}
 @media(min-width:640px){
   .field-hero .field-scene {position:absolute;inset:0 0 0 20%;grid-area:auto}
-  .field-landscape {background-position:50% 48%;mask-image:linear-gradient(99deg,transparent 2%,#0001 16%,#0003 26%,#0009 40%,#000f 61%)}
+  .field-landscape {background-position:50% 21%;mask-image:linear-gradient(99deg,transparent 2%,#0001 16%,#0003 26%,#0009 40%,#000f 61%)}
   .field-hero .field-scene img,.field-hero .field-scene:before {left:76%}
   .field-hero .field-scene .field-birds {left:51%;width:7%}
   .field-copy {padding-block:clamp(34px,4.5vw,56px);pointer-events:none}
@@ -266,3 +266,5 @@
     .field-lessons button:hover {border-color:var(--color-pine)}
   }
 }
+
+@media(prefers-reduced-motion:reduce){.field-landscape{transform:none}}
