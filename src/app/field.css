@@ -184,3 +184,12 @@
   .journal-latest>div>p{display:none}
   .journal-latest{padding:10px 12px}
 }
+
+@media(max-width:767px) and (max-height:620px){
+  .training-journal h1{font-size:22px;margin-bottom:8px}
+  .journal-skills>div{margin-top:6px}
+  .journal-skills{margin-top:10px}
+  .journal-skills .primary-button{margin-top:10px}
+  .journal-latest h2{font-size:15px}
+  .journal-latest span{font-size:13px}
+}
