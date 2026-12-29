@@ -106,7 +106,7 @@ export function HomeDashboard({
         <small>{player ? 'ใช้โปรไฟล์ '+player.displayName : 'ฝึกได้โดยไม่ต้องเข้าสู่ระบบ'} · ไม่มีการโทรจริง</small>
       </div>
     </section>
-    {review && <button className="field-review" onClick={()=>onLearn(review.item[0])}>จากผลครั้งล่าสุด ลองทบทวน{review.item[1]} ({review.score}/100) <ChevronRight/></button>}
+    {review && <button className="field-review" onClick={()=>onLearn(review.item[0])}>จากผลครั้งล่าสุด ลองทบทวนบทเรียน · {review.item[1]} ({review.score}/100) <ChevronRight/></button>}
     <div className="field-heading"><h2>คู่มือภาคสนาม</h2><span>เรียนแล้ว {localGame.completedTopicCount} / 4</span></div>
     <div className="field-lessons">{lessons.map(([id,title,cover],i)=>
       <button key={id} onClick={()=>onLearn(id)}>
@@ -153,7 +153,7 @@ export function HomeDashboard({
             <div key={i}><div><span>{steps[i].title}</span><strong>{typeof score==="number"?score+"%":"ไม่มีข้อมูล"}</strong></div>
               <div className="journal-track" aria-hidden><span style={{width:Math.min(100,Math.max(0,Number(score)||0))+"%"}} /></div>
             </div>)}
-          {review && <button className="text-button" onClick={()=>onLearn(review.item[0])}>ทบทวน{review.item[1]} <ChevronRight size={18}/></button>}
+          {review && <button className="text-button" onClick={()=>onLearn(review.item[0])}>ทบทวนบทเรียน · {review.item[1]} <ChevronRight size={18}/></button>}
           <button className="primary-button" onClick={onStart}>{continuing?"กลับไปฝึกต่อ":"ฝึกอีกครั้ง"}<ArrowRight size={19}/></button>
         </section>
         <section className="journal-history">
