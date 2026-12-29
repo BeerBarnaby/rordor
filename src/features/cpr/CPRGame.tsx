@@ -206,17 +206,17 @@ export const CPRGame: React.FC<CPRGameProps> = ({
     <div className="page-stack training-screen cpr-training" data-mode={mode}>
       {showTrainingHeader && <header>
         <div className="training-title-row"><h1 className="page-title">ฝึกจังหวะ CPR</h1><span>{practice?"ทบทวน":"ช่วง 3/4"}</span></div>
-        {mode !== 'compressing' && <p className="caption mt-2">ฝึกด้วยการแตะหน้าจอ ไม่ใช่การวัดแรงกดหรือความลึกจริง</p>}
+        {mode !== 'compressing' && <p className="caption mt-2">ระบบวัดจังหวะการแตะเท่านั้น</p>}
       </header>}
       {practice && (mode==="ready"||mode==="compressing") && <button className="secondary-button" aria-pressed={guide} onClick={async()=>{
         if(guide){setGuide(false);return}
         try{audio.current ??= new AudioContext();await audio.current.resume();setGuide(true);setAudioError(false)}catch{setAudioError(true)}
       }}>{guide?"ปิดเสียงจังหวะ":"เปิดเสียงจังหวะ · 110 ครั้ง/นาที"}</button>}
-      {audioError && <p role="status">เปิดเสียงไม่ได้ ฝึกต่อได้โดยไม่มีเสียง</p>}
+      {audioError && <p role="status">เสียงไม่พร้อมใช้งาน ฝึกต่อได้ตามปกติ</p>}
       {mode === "ready" && (
         <section className="cpr-ready">
           <div>
-            <h2 className="section-title">สุ่มได้ {totalSets} เซ็ต</h2>
+            <h2 className="section-title">ฝึก {totalSets} เซ็ต</h2>
             <p>เป้าหมาย 100–120 ครั้ง/นาที</p>
             <p className="caption mt-2">
               เซ็ตละ {targetCompressions} ครั้ง · แตะ 1 ครั้งแทนการกดหน้าอก 1 ครั้ง
@@ -262,7 +262,7 @@ export const CPRGame: React.FC<CPRGameProps> = ({
             <span style={{ width: `${(compressions / targetCompressions) * 100}%` }} />
           </div>
           <button
-            className="cpr-tap"
+            className="cpr-tap" data-pulse={compressions%2}
             onPointerDown={(event) => {
               if (event.button === 0) {
                 event.preventDefault();

@@ -59,6 +59,7 @@ export default function Home() {
   const [practiceScore,setPracticeScore] = useState<number|null>(null);
   const [standaloneAED, setStandaloneAED] = useState(false);
   const [missionMenu, setMissionMenu] = useState(false);
+  const [lessonVisit, setLessonVisit] = useState(0);
   const [learningTopic, setLearningTopic] = useState<string | null>(null);
   const [exitConfirmation, setExitConfirmation] = useState(false);
   const [player, setPlayer] = useState<PlayerProfile | null>(null);
@@ -124,8 +125,9 @@ export default function Home() {
   };
 
   useEffect(() => {
+    document.getElementById("main-content")?.focus({preventScroll:true});
     window.scrollTo({ top: 0, behavior: "instant" });
-  }, [activeTab, missionPhase, drill, practiceScore, missionMenu]);
+  }, [activeTab, missionPhase, drill, practiceScore, missionMenu, lessonVisit, standaloneAED]);
 
   useEffect(() => {
     let active = true;
@@ -250,7 +252,7 @@ export default function Home() {
           setMissionMenu(true);
           setActiveTab('mission');
         } else {
-          if (tab === 'learn') setLearningTopic(null);
+          if (tab === 'learn') { setLearningTopic(null); setLessonVisit(n=>n+1); }
           setActiveTab(tab);
         }
       }}
@@ -290,7 +292,7 @@ export default function Home() {
 
       {/* 2. LEARN TAB */}
       {activeTab === "learn" && (
-        <LearningCenter onDrill={startDrill} key={learningTopic ?? "index"} progress={userProgress} initialTopic={learningTopic} onStartMission={continueTraining} onPracticeAED={startAEDMission} />
+        <LearningCenter onDrill={startDrill} key={lessonVisit + (learningTopic ?? "index")} progress={userProgress} initialTopic={learningTopic} onStartMission={continueTraining} onPracticeAED={startAEDMission} />
       )}
 
       {/* 3. MISSION TAB / FLOW */}
@@ -299,7 +301,7 @@ export default function Home() {
         <section className="training-screen page-stack">
           <h1 className="page-title">ผลการทบทวน</h1>
           {drill==="assessment" ? <p>ทบทวนครบ 7 ขั้นตอนพร้อมคำใบ้แล้ว</p> : <p className="score-number">{practiceScore} / 100</p>}
-          <p>คะแนนรอบนี้ไม่บันทึกในประวัติ และไม่รับรองทักษะภาคปฏิบัติ</p>
+          <p>การทบทวนรอบนี้ไม่เก็บคะแนนในประวัติ</p>
           <button className="primary-button" onClick={()=>setPracticeScore(null)}>ลองอีกครั้ง</button>
           <button className="secondary-button" onClick={()=>{setDrill(null);setPracticeScore(null);setMissionMenu(true)}}>เลือกภารกิจอื่น</button>
         </section> :
@@ -324,7 +326,7 @@ export default function Home() {
                 <div className="scene-locations" role="group" aria-label="เลือกสถานที่ฝึก">
                   {SCENARIO_VARIANTS.map((item,i)=><button key={item.id} aria-pressed={locationIndex===i} onClick={()=>setLocationIndex(i)}>{item.setting}</button>)}
                 </div>
-                <p className="protocol-code">เลือกสถานที่ได้ก่อนเข้าเหตุการณ์</p>
+                <p className="protocol-code">สถานการณ์จำลอง</p>
                 <h1 className="page-title">{scenario.title}</h1>
                 <p className="lead mt-3">
                   {scenario.opening}
@@ -388,7 +390,7 @@ export default function Home() {
 
       {/* About Modal */}
       <AppDialog open={exitConfirmation} onClose={() => setExitConfirmation(false)} title="ออกจากการฝึก?">
-        <div className="dialog-body page-stack"><p>{standaloneAED || drill ? 'โหมดทบทวนไม่บันทึกคะแนน เมื่อกลับเข้ามาจะเริ่มใหม่' : 'พักการฝึกไว้ก่อนได้ ขั้นตอนนี้จะยังไม่ถือว่าฝึกจบ'}</p><button className="primary-button" onClick={() => setExitConfirmation(false)}>ฝึกต่อ</button><button className="secondary-button" onClick={() => { setExitConfirmation(false); setDrill(null); setPracticeScore(null); setStandaloneAED(false); setActiveTab('home'); }}>กลับหน้าแรก</button></div>
+        <div className="dialog-body page-stack"><p>{standaloneAED || drill ? 'โหมดทบทวนไม่บันทึกคะแนน เมื่อกลับเข้ามาจะเริ่มใหม่' : 'กลับมาฝึกต่อได้ในแท็บนี้ หากปิดหรือโหลดหน้าใหม่จะต้องเริ่มอีกครั้ง'}</p><button className="primary-button" onClick={() => setExitConfirmation(false)}>ฝึกต่อ</button><button className="secondary-button" onClick={() => { setExitConfirmation(false); setDrill(null); setPracticeScore(null); setStandaloneAED(false); setActiveTab('home'); }}>กลับหน้าแรก</button></div>
       </AppDialog>
       <AboutModal isOpen={isAboutOpen} onClose={() => setIsAboutOpen(false)} />
       <PlayerModal

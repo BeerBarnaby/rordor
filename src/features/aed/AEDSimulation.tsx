@@ -53,6 +53,7 @@ export function AEDSimulation({ onCompleteStep, recommendation = 'shock', active
   return (
     <div className="aed-task" data-state={state}>
       <p className="caption">AED · ขั้น {instruction.step} จาก 5 · เครื่องจำลอง</p>
+      <progress className="aed-progress" aria-label="ขั้นตอนการฝึก AED" value={instruction.step} max={5} />
       <section className="aed-current-task" aria-live="polite" aria-atomic="true">
         <h1 className="page-title">{instruction.title}</h1>
         <p className="aed-instruction">{instruction.detail}</p>

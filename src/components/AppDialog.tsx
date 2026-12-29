@@ -24,7 +24,7 @@ export function AppDialog({
     return () => {
       dialog.close();
       document.body.style.overflow = overflow;
-      previous?.focus();
+      previous?.focus({preventScroll:true});
     };
   }, [open]);
   return (
@@ -36,7 +36,7 @@ export function AppDialog({
         if (event.key !== "Tab") return;
         const elements = Array.from(
           event.currentTarget.querySelectorAll<HTMLElement>(
-            'button:not(:disabled), a[href], iframe, input:not(:disabled), [tabindex="0"]',
+            'button:not(:disabled), a[href], iframe, input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, [tabindex="0"]',
           ),
         ).filter((element) => element.getClientRects().length > 0);
         const first = elements[0];

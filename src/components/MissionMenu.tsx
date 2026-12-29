@@ -1,44 +1,47 @@
-import Image from 'next/image';
-import { ArrowRight, ShieldCheck, PhoneCall, Timer } from 'lucide-react';
+import Image from "next/image";
+import { ArrowRight, ChevronRight, PhoneCall, HeartPulse, ListOrdered } from "lucide-react";
 
-export function MissionMenu({ continuing, onMain, onAED, onDrill }: { onDrill: (id: "assessment" | "call1669" | "cpr") => void; continuing: boolean; onMain: () => void; onAED: () => void }) {
+const drills = [
+  { id: "assessment", title: "ลำดับการช่วยเหลือ", Icon: ListOrdered },
+  { id: "call1669", title: "แจ้งเหตุ 1669", Icon: PhoneCall },
+  { id: "cpr", title: "จังหวะ CPR", Icon: HeartPulse },
+] as const;
+
+export function MissionMenu({ continuing, onMain, onAED, onDrill }: {
+  continuing: boolean;
+  onMain: () => void;
+  onAED: () => void;
+  onDrill: (id: typeof drills[number]["id"]) => void;
+}) {
   return <section className="mission-menu">
-    <header className="mission-menu-heading">
-      <p className="protocol-code">ฝึกสถานการณ์</p>
-      <h1 className="page-title">เลือกภารกิจ</h1>
-      <p>ฝึกได้เลย ไม่ต้องเข้าสู่ระบบ</p>
-    </header>
+    <h1 className="page-title">เลือกภารกิจ</h1>
     <div className="mission-choice-grid">
       <section className="mission-choice mission-choice-main" aria-labelledby="core-mission-title">
-        <div className="mission-choice-heading">
-          <div><span className="mission-choice-label">ภารกิจหลัก</span><h2 id="core-mission-title">ช่วยเพื่อนหมดสติ</h2><p>ประเมินเหตุ โทรแจ้ง และเริ่ม CPR</p></div>
-          <Image src="/images/training/incident-field.webp" width={1586} height={992} sizes="120px" alt="" />
+        <Image className="mission-art" src="/images/training/incident-field.webp" width={1440} height={640} unoptimized alt=""/>
+        <div className="mission-info">
+          <span>{continuing ? "ฝึกค้างไว้" : "ภารกิจหลัก · ประมาณ 5 นาที"}</span>
+          <h2 id="core-mission-title">ช่วยเพื่อนหมดสติ</h2>
+          <p>ประเมินเหตุ โทรแจ้ง 1669 ฝึกจังหวะ CPR แล้วทบทวนลำดับการช่วยเหลือ</p>
         </div>
-        <ol className="mission-mini-route" aria-label="เส้นทางภารกิจหลัก">
-          <li><ShieldCheck size={18} aria-hidden="true" /><span>ประเมินเหตุ</span></li>
-          <li><PhoneCall size={18} aria-hidden="true" /><span>โทร 1669</span></li>
-          <li><Timer size={18} aria-hidden="true" /><span>จังหวะ CPR</span></li>
-        </ol>
-        <p className="mission-choice-meta">ต่อด้วยทบทวนลำดับ · รวมประมาณ 5 นาที{continuing && <span>มีภารกิจที่ฝึกค้างไว้ในหน้านี้</span>}</p>
-        <button className="primary-button" onClick={onMain}>{continuing ? 'ฝึกต่อ' : 'เริ่มฝึก'}<ArrowRight size={20} aria-hidden="true" /></button>
+        <button className="primary-button" onClick={onMain}>{continuing ? "ฝึกต่อ" : "เริ่มฝึก"}<ArrowRight size={19} aria-hidden/></button>
       </section>
       <section className="mission-choice mission-choice-extra" aria-labelledby="aed-mission-title">
-        <div className="mission-choice-heading">
-          <div><span className="mission-choice-label">บทฝึกเสริม</span><h2 id="aed-mission-title">ใช้เครื่อง AED</h2></div>
-          <Image src="/images/training/prom-aed-clear-v1.png" width={1536} height={1024} sizes="120px" alt="" />
+        <Image className="mission-art" src="/images/training/prom-aed-clear-v1.png" width={1536} height={1024} sizes="(min-width: 940px) 430px, (min-width: 768px) 43vw, 92vw" alt=""/>
+        <div className="mission-info">
+          <span>ภารกิจเสริม · ไม่เพิ่ม XP</span>
+          <h2 id="aed-mission-title">ใช้เครื่อง AED</h2>
+          <p>ฝึกเปิดเครื่องและติดแผ่น ลองทำตามคำสั่งทั้งกรณีที่เครื่องแนะนำให้ช็อกและไม่ช็อก</p>
         </div>
-        <p className="mission-choice-description">เปิดเครื่อง ติดแผ่น และทำตามคำสั่ง ลองทั้งกรณีช็อกและไม่ช็อก</p>
-        <p className="mission-choice-meta">เลือกฝึกได้ · ไม่เพิ่ม XP</p>
-        <button className="secondary-button" onClick={onAED}>ฝึกใช้ AED<ArrowRight size={20} aria-hidden="true" /></button>
+        <button className="secondary-button" onClick={onAED}>ฝึกใช้ AED<ArrowRight size={19} aria-hidden/></button>
       </section>
     </div>
-    <h2 className="section-title">ฝึกเฉพาะทักษะ</h2>
-    <p className="caption">ทบทวนโดยไม่เก็บคะแนนหรือเพิ่ม XP</p>
-    <div className="drill-menu">
-      <button className="secondary-button" onClick={()=>onDrill("assessment")}>ลำดับการช่วยเหลือ</button>
-      <button className="secondary-button" onClick={()=>onDrill("call1669")}>แจ้งเหตุ 1669</button>
-      <button className="secondary-button" onClick={()=>onDrill("cpr")}>จังหวะ CPR</button>
-    </div>
-    <p className="mission-menu-note">เป็นการฝึกจำลอง ไม่โทร 1669 จริง และไม่ทดแทนการฝึกภาคปฏิบัติ</p>
-  </section>;
+    <section className="drill-list">
+      <h2>ฝึกเฉพาะทักษะ</h2>
+      <p>เลือกทบทวนทีละเรื่องโดยไม่เก็บคะแนน</p>
+      <div>{drills.map(({id,title,Icon})=><button key={id} onClick={()=>onDrill(id)}>
+        <Icon size={21} aria-hidden/>{title}<ChevronRight size={18} aria-hidden/>
+      </button>)}</div>
+    </section>
+    <p className="mission-menu-note">ระบบจำลองไม่มีการโทรออกจริง และไม่ทดแทนการฝึกภาคปฏิบัติ</p>
+  </section>
 }

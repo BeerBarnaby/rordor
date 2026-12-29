@@ -64,6 +64,7 @@ export function EmergencyCallSimulation({
     const state: AnswerState = option.isCorrect
       ? "correct"
       : option.status ?? "incorrect";
+    window.scrollTo({top:0,behavior:"instant"});
     setAnswers((previous) => ({
       ...previous,
       [field.id]: { optionId: option.id, state, feedback: option.feedback },
@@ -78,17 +79,17 @@ export function EmergencyCallSimulation({
     <p>โทรศัพท์จำลอง · ไม่มีการโทรจริง</p>
     {relay==="runner" && <p>ย้อนฝึกโทรขณะที่เพื่อนไปเอา AED</p>}
     <h1 className="page-title">แจ้งเหตุ 1669</h1>
-    <output aria-live="polite">{dial || "– – – –"}</output>
+    <output aria-label="หมายเลขที่กด" aria-live="polite">{dial || "– – – –"}</output>
     <div>{["1","2","3","4","5","6","7","8","9","ล้าง","0","ลบ"].map(k=>
       <button key={k} onClick={()=>{setDialError(false);setDial(k==="ล้าง"?"":k==="ลบ"?dial.slice(0,-1):(dial+k).slice(0,4))}}>{k}</button>
     )}</div>
-    {dialError && <p role="alert">ตรวจหมายเลขอีกครั้ง แล้วกด 1669</p>}
-    <button className="primary-button" onClick={()=>{if(dial==="1669"){setConnected(true);window.scrollTo(0,0)}else setDialError(true)}}>เริ่มสนทนาจำลอง</button>
+    {dialError && <p role="alert">หมายเลขไม่ถูกต้อง ลองกด 1669 อีกครั้ง</p>}
+    <button className="primary-button" onClick={()=>{if(dial==="1669"){setConnected(true);window.scrollTo(0,0)}else {setDial("");setDialError(true)}}}>เริ่มสนทนาจำลอง</button>
   </section>
   return (
     <div className="page-stack training-screen call-training">
       <header>
-        <div className="training-title-row"><h1 className="page-title">แจ้งเหตุ 1669</h1><span>คำถาม {index + 1}/{fields.length}</span></div>
+        <div className="training-title-row"><h1 className="page-title">แจ้งเหตุ 1669</h1><span>{finished ? "สรุปผล" : "คำถาม "+(index+1)+"/"+fields.length}</span></div>
         <p className="caption mt-2">{relay==="caller"?"เพื่อนต่อสายให้แล้ว · คุยผ่านลำโพงจำลอง":"สายจำลอง ไม่มีการโทรจริง"}</p>
       </header>
       {!finished ? (
