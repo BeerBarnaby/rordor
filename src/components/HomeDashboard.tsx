@@ -99,11 +99,10 @@ export function HomeDashboard({
     <section className="field-hero">
       <FieldScene />
       <div className="field-copy">
-        <p className="field-tag">ภารกิจหลัก　/　4 ช่วง · ประมาณ 5 นาที</p>
         <h1>{continuing ? <>พร้อมฝึกต่อ<br/>กันไหม?</> : <>เพื่อนล้มลงตรงหน้า<br/>คุณจะทำอย่างไร?</>}</h1>
         <p>{continuing ? 'พักไว้ช่วงที่ '+(Number(currentStep)+1)+' จาก 4' : 'ลองประเมินเหตุ แจ้ง 1669 และฝึกจังหวะ CPR'}</p>
         <button className="primary-button" onClick={onStart}>{continuing ? 'ฝึกต่อ · '+currentLabel : last ? 'ฝึกอีกครั้ง' : 'เริ่มภารกิจ'} <ArrowRight size={20}/></button>
-        <small>{player ? 'ใช้โปรไฟล์ '+player.displayName : 'ฝึกได้โดยไม่ต้องเข้าสู่ระบบ'} · ไม่มีการโทรจริง</small>
+        {player && <small>ใช้โปรไฟล์ {player.displayName}</small>}
       </div>
     </section>
     {review && <button className="field-review" onClick={()=>onLearn(review.item[0])}>จากผลครั้งล่าสุด ลองทบทวนบทเรียน · {review.item[1]} ({review.score}/100) <ChevronRight/></button>}
