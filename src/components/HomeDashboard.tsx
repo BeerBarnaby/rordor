@@ -77,7 +77,7 @@ export function HomeDashboard({
     : null;
   const localGame = getGameProgress(progress);
   const game = player?.xp == null ? localGame : getLevelProgress(player.xp, localGame.completedTopicCount);
-  const hasProgress = progress.missionAttemptsCount > 0 || localGame.completedTopicCount > 0 || (player?.xp ?? 0) > 0;
+
 
   const lessons = [
     ["assessment","ประเมินสถานการณ์","lesson-assessment"],
@@ -85,8 +85,10 @@ export function HomeDashboard({
     ["cpr","การทำ CPR เบื้องต้น","lesson-cpr"],
     ["aed","ใช้เครื่อง AED","prom-aed-clear"],
   ] as const;
-  const last = progress.lastMissionResult;
-  const previous=last?.scoringVersion ? progress.history.find(entry=>entry.id!==last.id && entry.scoringVersion===last.scoringVersion && entry.playerId===last.playerId) : undefined;
+  const records = progress.history.filter(item => (item.playerId ?? null) === (player?.id ?? null));
+  const last = records[0];
+  const hasProgress = Boolean(last || player?.xp || pendingCount || syncMessage);
+  const previous=last?.scoringVersion ? records.find(entry=>entry.id!==last.id && entry.scoringVersion===last.scoringVersion && entry.playerId===last.playerId) : undefined;
   const delta=previous && last ? last.overallScore-previous.overallScore : null;
   const review = last?.scoringVersion ? [
     {score:last.skillScores.sequence, item:lessons[0]},
@@ -112,77 +114,66 @@ export function HomeDashboard({
         <span><small>{progress.completedTopicIds.includes(id)?'เรียนแล้ว':i===3?'บทเสริม':'บทที่ 0'+(i+1)}</small><strong>{title}</strong></span><ChevronRight size={18}/>
       </button>)}</div>
   </div>;
+  const comparable = records.filter(item=>item.scoringVersion===last?.scoringVersion);
+  const best = Math.max(0,...comparable.map(item=>item.overallScore));
   return (
-    <div className="home-screen">
-      <h1 className="page-title">ผลของฉัน</h1>
-      {!last && <button className="primary-button" onClick={onStart}>{continuing?'กลับไปฝึกต่อ':'เริ่มภารกิจแรก'} <ArrowRight/></button>}
-      <section className="home-result" aria-labelledby="latest-result-title">
-        {progress.lastMissionResult ? (
-          <>
-            <div>
-              <p className="protocol-code">ผลล่าสุด</p>
-              <h2 id="latest-result-title" className="section-title">
-                {progress.lastMissionResult.scenarioTitle}
-              </h2>
-              <p className="caption">{progress.lastMissionResult.completedAt}</p>
-              <p className="home-result-score mt-4">
-                <span className="score-number">
-                  {progress.lastMissionResult.overallScore}
-                </span>
-                <span className="caption">/ 100 คะแนน</span>
-              </p>
-              <p className="caption">{progress.lastMissionResult.scoringVersion ? 'เฉลี่ย 3 แบบฝึก · บันทึกในเครื่อง' : 'ผลจากสูตรเดิม'}</p>
-            </div>
-            <dl className="metric-list">
-              <div>
-                <dt>จังหวะกดในช่วงเป้าหมาย</dt>
-                <dd>{progress.lastMissionResult.cprRhythmScore}%</dd>
-              </div>
-              <div>
-                <dt>คะแนนดีที่สุด ({progress.lastMissionResult.scoringVersion ? 'สูตรใหม่' : 'สูตรเดิม'})</dt>
-                <dd>{progress.lastMissionResult.scoringVersion ? progress.measuredBestOverallScore ?? progress.lastMissionResult.overallScore : progress.bestOverallScore}</dd>
-              </div>
-              <div>
-                <dt>ฝึกแล้ว</dt>
-                <dd>{progress.missionAttemptsCount} ครั้ง</dd>
-              </div>
-            </dl>
-          </>
-        ) : (
-          <div>
-            <p className="protocol-code">ผลการฝึก</p>
-            <h2 id="latest-result-title" className="section-title">
-              ยังไม่มีผลการฝึก
-            </h2>
-            <p className="caption">
-              ใช้เวลาประมาณ 5 นาที แล้วระบบจะสรุปสิ่งที่ทำได้ดีและจุดที่ควรทบทวน
-            </p>
+    <div className="training-journal">
+      <h1>ผลของฉัน</h1>
+      {!last ? <section className="journal-start">
+        <div className="journal-art" aria-hidden="true">
+          <svg viewBox="0 0 240 148" fill="none">
+            <circle cx="118" cy="82" r="65" fill="#e7efdf"/>
+            <path d="M9 103Q13 61 77 79T211 55" stroke="#73917b" strokeWidth="2" strokeDasharray="3 6" strokeLinecap="round"/>
+            <circle cx="10" cy="101" r="5" fill="#fff" stroke="#51705a" strokeWidth="3"/>
+            <path d="M212 56s-12-11-12-19a12 12 0 1 1 24 0c0 8-12 19-12 19" fill="#b83b29"/>
+            <circle cx="212" cy="37" r="4" fill="white"/>
+            <path d="M48 27l3 10 10 3-10 3-3 10-3-10-10-3 10-3zM184 99l2 7 7 2-7 2-2 7-2-7-7-2 7-2z" fill="#dfa438"/>
+            <ellipse cx="118" cy="143" rx="49" ry="4" fill="#c9d6c3"/>
+          </svg>
+          <Image src="/images/training/prom-companion-home-v1.png" width={128} height={192} alt="" />
+        </div>
+        <div>
+          <h2>{continuing ? "ยังฝึกไม่จบ" : player?.xp ? "ยังไม่มีผลในเครื่องนี้" : "ยังไม่มีผลการฝึก"}</h2>
+          <p>{continuing ? "พักไว้ที่ช่วง "+(Number(currentStep)+1)+" จาก 4 · "+currentLabel : "เมื่อจบภารกิจ คุณจะเห็นคะแนนแต่ละทักษะและจุดที่ควรฝึกซ้ำที่นี่"}</p>
+          <button className="primary-button" onClick={onStart}>{continuing ? "กลับไปฝึกต่อ" : player?.xp ? "เริ่มภารกิจ" : "เริ่มภารกิจแรก"}<ArrowRight size={19} aria-hidden/></button>
+          <small>{continuing ? "ฝึกครบแล้วจะเห็นผลที่นี่" : "ใช้เวลาประมาณ 5 นาที"}{!player && " · ไม่ต้องเข้าสู่ระบบ"}</small>
+        </div>
+      </section> : <>
+        <section className="journal-latest">
+          <div><span>ครั้งล่าสุด · {last.completedAt}</span>
+            <h2>{last.scenarioTitle}</h2>
+            <p>{last.scoringVersion ? "คะแนนรวม 3 ทักษะ" : "คะแนนตามเกณฑ์เดิม"}</p>
           </div>
-        )}
-      </section>
-
-      {last && <section className="field-history">
-        <h2 className="section-title">บันทึกในเครื่องนี้</h2>
-        {delta!==null && <p>{delta===0?"คะแนนเท่าครั้งก่อน":(delta>0?"เพิ่มขึ้น ":"ลดลง ")+Math.abs(delta)+" คะแนนจากครั้งก่อน"}</p>}
-        {progress.history.filter(entry=>entry.playerId===last.playerId).slice(0,10).map(entry=>
-          <details key={entry.id}><summary>{entry.completedAt} · {entry.overallScore}/100 {entry.scoringVersion?"":"(เกณฑ์เดิม)"}</summary>
-            <p>{entry.scenarioTitle}</p>
-            <p>ลำดับ {entry.skillScores.sequence} · แจ้งเหตุ {entry.callCompletenessScore} · จังหวะ {entry.cprRhythmScore}</p>
-          </details>)}
-        {review && <button className="secondary-button" onClick={()=>onLearn(review.item[0])}>ทบทวน{review.item[1]}</button>}
-      </section>}
-      {!hasProgress ? (
-        <section className="game-empty-state" aria-labelledby="game-hub-title">
-          <div><p className="protocol-code">ความคืบหน้า</p><h2 id="game-hub-title" className="section-title">Level 1 · 0 XP</h2><p className="caption">ฝึกภารกิจแรกแล้วคะแนนและอันดับจะปรากฏตรงนี้</p></div>
-          <button className="text-button" onClick={onOpenPlayer}>โปรไฟล์ผู้เล่น (ไม่บังคับ)<ChevronRight size={18} /></button>
+          <div className="journal-total"><strong>{last.overallScore}</strong> / 100</div>
+          {delta!==null && <p>{delta===0?"เท่าครั้งก่อน":(delta>0?"เพิ่มขึ้น ":"ลดลง ")+Math.abs(delta)+" คะแนนจากครั้งก่อน"}</p>}
         </section>
-      ) : <section className="game-hub" aria-labelledby="game-hub-title">
+        <section className="journal-skills">
+          <h2>ผลแยกตามทักษะ</h2>
+          {[last.skillScores.sequence,last.callCompletenessScore,last.cprRhythmScore].map((score,i)=>
+            <div key={i}><div><span>{steps[i].title}</span><strong>{typeof score==="number"?score+"%":"ไม่มีข้อมูล"}</strong></div>
+              <div className="journal-track" aria-hidden><span style={{width:Math.min(100,Math.max(0,Number(score)||0))+"%"}} /></div>
+            </div>)}
+          {review && <button className="text-button" onClick={()=>onLearn(review.item[0])}>ทบทวน{review.item[1]} <ChevronRight size={18}/></button>}
+          <button className="primary-button" onClick={onStart}>{continuing?"กลับไปฝึกต่อ":"ฝึกอีกครั้ง"}<ArrowRight size={19}/></button>
+        </section>
+        <section className="journal-history">
+          <h2>ประวัติในเครื่องนี้</h2>
+          <p>สูงสุด {best}/100 จาก {comparable.length} ครั้งที่ใช้เกณฑ์เดียวกัน</p>
+          {records.map((entry,index)=>
+            <details key={entry.id}><summary>{entry.completedAt} · {entry.overallScore}/100 {index===0?"· ล่าสุด":""}</summary>
+              <p>{entry.scenarioTitle} {!entry.scoringVersion && "(เกณฑ์เดิม)"}</p>
+              <p>ลำดับ {entry.skillScores.sequence ?? "–"} · แจ้งเหตุ {entry.callCompletenessScore ?? "–"} · จังหวะ {entry.cprRhythmScore ?? "–"}</p>
+            </details>)}
+        </section>
+      </>}
+      {!last && !hasProgress && localGame.completedTopicCount>0 && <p className="journal-read">เรียนแล้ว {localGame.completedTopicCount} จาก 4 บท</p>}
+      {hasProgress && <section className="game-hub" aria-labelledby="game-hub-title">
         <div className="game-progress-card">
           <div className="game-heading">
             <div>
               <p className="protocol-code">ความคืบหน้า</p>
               <h2 id="game-hub-title" className="section-title !mb-1">
-                Level {game.level}
+                ระดับ {game.level}
               </h2>
             </div>
           </div>
@@ -199,7 +190,7 @@ export function HomeDashboard({
           <p className="content-meta mt-2">
             {game.level === 10
               ? "ถึงเลเวลสูงสุดแล้ว"
-              : `${game.xpInLevel} / ${game.xpForNextLevel} XP ไปยัง Level ${game.level + 1}`}
+              : `${game.xpInLevel} / ${game.xpForNextLevel} XP ไปยังระดับ ${game.level + 1}`}
           </p>
           <p className="content-meta mt-1">ฝึกจบรับ 250 XP พร้อมโบนัสจากคะแนนดีที่สุด</p>
           <details className="reference-details"><summary>ระบบ XP</summary><p className="content-meta">รับ 250 XP เมื่อจบภารกิจหลัก โบนัสคิดจากคะแนนดีที่สุด ไม่ได้ให้ซ้ำทุกครั้ง {player ? 'บันทึก XP ออนไลน์ในโปรไฟล์นี้' : 'บันทึก XP ในเครื่องนี้'} ระดับและ XP ไม่ใช่การรับรองทักษะภาคปฏิบัติ</p></details>
@@ -235,7 +226,7 @@ export function HomeDashboard({
             </p>
           )}
           <button className="text-button" onClick={onOpenPlayer}>
-            {player ? `โปรไฟล์ของ ${player.displayName}` : "โปรไฟล์ผู้เล่น (ไม่บังคับ)"}
+            {player ? `โปรไฟล์ของ ${player.displayName}` : "เข้าสู่ระบบหรือสร้างโปรไฟล์"}
             <ChevronRight size={18} />
           </button>
           <details className="reference-details"><summary>วิธีคิดคะแนนและจัดอันดับ</summary><p className="content-meta mt-2">คะแนนคือค่าเฉลี่ยจากลำดับช่วยเหลือ การแจ้งเหตุ และจังหวะ CPR ใช้คะแนนที่ดีที่สุดในการจัดอันดับ หากเท่ากัน ดูคะแนนจังหวะ แล้วดูจำนวนครั้งที่ฝึก</p><p className="content-meta mt-2">ไม่รวมคะแนนสูตรเดิม และไม่ใช่ผลประเมินภาคปฏิบัติ</p></details>
