@@ -144,6 +144,13 @@ export function HomeDashboard({
             <p>{last.scoringVersion ? "คะแนนรวม 3 ทักษะ" : "คะแนนตามเกณฑ์เดิม"}</p>
           </div>
           <div className="journal-total"><strong>{last.overallScore}</strong> / 100</div>
+          {previous && last && <details className="skill-change">
+            <summary>เปรียบเทียบทีละทักษะ</summary>
+            <p className="caption">ครั้งก่อน → ครั้งนี้ · เต็ม 100 คะแนน</p>
+            <p>แจ้งเหตุ 1669 <b>{previous.callCompletenessScore} → {last.callCompletenessScore}</b></p>
+            <p>จังหวะ CPR <b>{previous.cprRhythmScore} → {last.cprRhythmScore}</b></p>
+            <p>เรียงลำดับ <b>{previous.skillScores?.sequence ?? "–"} → {last.skillScores?.sequence ?? "–"}</b></p>
+          </details>}
           {delta!==null && <p>{delta===0?"เท่าครั้งก่อน":(delta>0?"เพิ่มขึ้น ":"ลดลง ")+Math.abs(delta)+" คะแนนจากครั้งก่อน"}</p>}
         </section>
         <section className="journal-skills">

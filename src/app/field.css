@@ -268,3 +268,28 @@
 }
 
 @media(prefers-reduced-motion:reduce){.field-landscape{transform:none}}
+
+.app-shell :is(.training-screen,.incident,.learning-screen,.results-screen,.field-home) :is(p,li) {text-wrap:pretty;line-height:1.65}
+.app-shell :is(.page-title,.field-copy h1,.incident h1,.section-title) {text-wrap:balance;line-height:1.38;letter-spacing:normal}
+.app-shell .field-copy h1 {font-size:clamp(26px,3.4vw,42px)}
+.app-shell .app-main {padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+@media(min-width:768px){.app-shell .app-main{padding-bottom:36px}}
+.app-shell .mission-check,.skill-change {margin:14px auto;border-block:1px solid var(--color-line);width:100%;max-width:740px;padding:6px 0;color:var(--color-ink)}
+.mission-check summary,.skill-change summary,.tap-option {cursor:pointer;padding:12px 0;font-weight:600;font-size:16px}
+.mission-check fieldset {display:grid;gap:8px;min-width:0}
+.mission-check legend {font-weight:600;padding-block:10px}
+.mission-check button {min-height:48px;padding:10px 14px;background:white;border:1px solid var(--color-line);border-radius:12px;text-align:left}
+.mission-check button:active {background:#deebdf}
+.skill-change p {display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px}
+.tap-option,.coach-line,.call-connected {display:flex;align-items:center;gap:10px}
+.tap-option input {width:20px;height:20px;accent-color:var(--color-pine)}
+.incident .coach-line img {width:44px;height:44px;object-fit:cover;object-position:50% 6%;border-radius:50%;background:#edf2df;flex:none}
+.call-connected {font-size:14px;color:var(--color-pine)}
+.call-connected span {width:8px;height:8px;border-radius:50%;background:currentColor}
+@media(prefers-reduced-motion:no-preference){
+  @keyframes coach-nod {50%{transform:translateY(3px) rotate(5deg)}}
+  @keyframes coach-tilt {to{transform:rotate(-8deg)}}
+  .coach-line img {animation:coach-nod .42s ease-out}
+  .coach-line[data-hint=true] img {animation:coach-tilt .25s ease-out forwards}
+  .mission-check[open] fieldset,.skill-change[open] p,.call-answer-feedback {animation:prompt-in .2s ease-out}
+}

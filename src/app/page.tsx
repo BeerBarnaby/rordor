@@ -1,5 +1,7 @@
 "use client";
 
+import {draftKey, DraftContext, readPart, writePart, clearDraft} from "@/lib/missionDraft";
+import {MissionCheck} from "@/components/MissionCheck";
 import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Incident, IncidentPicture, type SceneReport } from "@/features/mission/Incident";
 import { ROTC_CPR_STEPS } from "@/data/rotcProtocol";
@@ -92,7 +94,7 @@ export default function Home() {
   const actualTimeline = useRef<TimelineEntry[]>([]);
   const missionOwner = useRef<string | undefined>(undefined);
   function recordEvent(title: string, isSuccess: boolean, note?: string) {
-    const elapsed = Math.max(0, Math.round((Date.now() - startTimeMs) / 1000));
+    const elapsed = Math.max(0, Math.round(elapsedNow() / 1000));
     actualTimeline.current.push({ timestamp: `${String(Math.floor(elapsed / 60)).padStart(2, '0')}:${String(elapsed % 60).padStart(2, '0')}`, title, isSuccess, note });
   }
   const [locationIndex,setLocationIndex]=useState(0);
@@ -105,6 +107,74 @@ export default function Home() {
     setLeaderboardRefresh(value => value + 1);
   });
   const focusMode = activeTab === "mission" && !missionMenu && (inProgress || standaloneAED || Boolean(drill));
+
+  const [pre,setPre]=useState<number|null>(null);
+  const [storageFailed,setStorageFailed]=useState(false);
+  const [sessionReady,setSessionReady]=useState(false);
+  const elapsedMs=useRef(0);
+  const runningFrom=useRef<number|null>(null);
+  function elapsedNow(){
+    return elapsedMs.current+(runningFrom.current===null?0:Math.max(0,performance.now()-runningFrom.current));
+  }
+  const tracked=inProgress && missionPhase!=="opening" && focusMode && !exitConfirmation && !drill && !standaloneAED && !isAboutOpen && !isPlayerOpen;
+
+  useEffect(()=>{
+    if(!sessionReady || startTimeMs!==0)return;
+    const saved=readPart<null|{
+      owner:string|null; phase:MissionPhase; location:number; elapsed:number; report:SceneReport|null;
+      timeline:TimelineEntry[]; rhythm:typeof rhythm; call:number; mistakes:string[]; pre:number|null;
+    }>(draftKey,null);
+    if(!saved || saved.owner!==(playerId??null) || !["opening","scene","call1669","cpr","sequence"].includes(saved.phase)
+       || !Number.isInteger(saved.location) || !SCENARIO_VARIANTS[saved.location] || !Number.isFinite(saved.elapsed)
+       || saved.elapsed<0 || !Array.isArray(saved.timeline) || !Array.isArray(saved.mistakes)
+       || !saved.rhythm || (saved.report && (!Array.isArray(saved.report.retries) || saved.report.retries.some(i=>!ROTC_CPR_STEPS[i])))) return;
+    missionOwner.current=playerId;
+    elapsedMs.current=saved.elapsed;
+    actualTimeline.current=saved.timeline;
+    setLocationIndex(saved.location);
+    setSceneReport(saved.report);
+    setCallScore(saved.call);
+    setCollectedMistakes(saved.mistakes);
+    setRhythm(saved.rhythm);
+    setPre(saved.pre);
+    setMissionPhase(saved.phase);
+    setAttemptKey(1);
+    setStartTimeMs(Date.now());
+  },[sessionReady,playerId,startTimeMs]);
+
+  useEffect(()=>{
+    if(!inProgress)return;
+    function save(){
+      const ok=writePart(draftKey,{owner:missionOwner.current??null,phase:missionPhase,location:locationIndex,
+        elapsed:Math.round(elapsedNow()),report:sceneReport,timeline:actualTimeline.current,rhythm,
+        call:callScore,mistakes:collectedMistakes,pre});
+      setStorageFailed(!ok);
+    }
+    function stop(){
+      elapsedMs.current=elapsedNow();
+      runningFrom.current=null;
+    }
+    function hide(){stop();save()}
+    function change(){
+      stop();
+      if(tracked && !document.hidden)runningFrom.current=performance.now();
+      save();
+    }
+    change();
+    document.addEventListener("visibilitychange",change);
+    window.addEventListener("pagehide",hide);
+    window.addEventListener("pageshow",change);
+    return ()=>{
+      stop();
+      document.removeEventListener("visibilitychange",change);
+      window.removeEventListener("pagehide",hide);
+      window.removeEventListener("pageshow",change);
+    };
+  },[inProgress,tracked,missionPhase,locationIndex,sceneReport,rhythm,callScore,collectedMistakes,pre,attemptKey]);
+
+  useEffect(()=>{
+    if(missionPhase==="debrief")clearDraft();
+  },[missionPhase]);
   const continueTraining = () => {
     setMissionMenu(false);
     setStandaloneAED(false);
@@ -136,7 +206,7 @@ export default function Home() {
         if (!active) return;
         setPlayer(session?.profile ?? null);
       },
-    ).catch(() => { /* Guest training stays available when the network fails. */ });
+    ).catch(() => { /* Guest training stays available when the network fails. */ }).finally(()=>{if(active)setSessionReady(true)});
     void restore();
     window.addEventListener('online', restore);
     return () => {
@@ -156,6 +226,10 @@ export default function Home() {
   }, [leaderboardRefresh]);
 
   const handleStartMission = () => {
+    clearDraft();
+    elapsedMs.current=0;
+    runningFrom.current=null;
+    setPre(null);
     missionOwner.current = player?.id;
     setQueueWarning('');
     setMissionMenu(false);
@@ -197,7 +271,7 @@ export default function Home() {
     // Build Final Mission Result & Save Progress
     const totalTimeSeconds = Math.max(
       1,
-      Math.round((Date.now() - startTimeMs) / 1000),
+      Math.round(elapsedNow() / 1000),
     );
 
     const skillScores: SkillScores = {
@@ -263,6 +337,7 @@ export default function Home() {
       trainingTone={standaloneAED ? "aed" : "standard"}
       onExitTraining={() => {window.speechSynthesis?.cancel();setExitConfirmation(true)}}
     >
+      {storageFailed && inProgress && <p role="status" className="caption">เก็บความคืบหน้าไม่ได้ อย่ารีเฟรชหรือปิดแท็บนี้</p>}
       {/* 1. HOME TAB */}
       {(activeTab === "home" || activeTab === "results") && (
         <HomeDashboard
@@ -311,7 +386,8 @@ export default function Home() {
       )}
       {standaloneAED && <div hidden={activeTab !== 'mission' || missionMenu}><AEDPractice active={activeTab === 'mission' && !missionMenu && !exitConfirmation} onClose={() => { setStandaloneAED(false); setMissionMenu(true); }} /></div>}
       {startTimeMs > 0 && (
-        <div key={attemptKey} hidden={activeTab !== "mission" || standaloneAED || drill !== null || missionMenu}>
+        <DraftContext.Provider key={attemptKey} value={draftKey+":"+missionPhase+":"}>
+        <div hidden={activeTab !== "mission" || standaloneAED || drill !== null || missionMenu}>
           {missionPhase === "scene" && <Incident scenario={scenario}
             active={focusMode && !drill && !standaloneAED && !exitConfirmation}
             onDone={report=>{
@@ -336,6 +412,7 @@ export default function Home() {
                 ประเมินเหตุ · แจ้ง 1669 · ฝึกจังหวะ · ทบทวนลำดับ
               </p>
               <SimulationNotice />
+              <MissionCheck before value={pre} onResult={setPre}/>
               <button
                 className="primary-button self-start"
                 onClick={() => {
@@ -382,15 +459,17 @@ export default function Home() {
                 pendingCount={currentResult.playerId === playerId ? onlineSync.pendingCount : 0}
                 onRetrySync={onlineSync.retry}
               />
+              {pre!==null && <MissionCheck value={pre}/>}
               {offerPostMissionSurvey && <PostMissionSurvey isLoggedIn={Boolean(player)} onLogin={() => setIsPlayerOpen(true)} />}
             </>
           )}
         </div>
+        </DraftContext.Provider>
       )}
 
       {/* About Modal */}
       <AppDialog open={exitConfirmation} onClose={() => setExitConfirmation(false)} title="ออกจากการฝึก?">
-        <div className="dialog-body page-stack"><p>{standaloneAED || drill ? 'โหมดทบทวนไม่บันทึกคะแนน เมื่อกลับเข้ามาจะเริ่มใหม่' : 'กลับมาฝึกต่อได้ในแท็บนี้ หากปิดหรือโหลดหน้าใหม่จะต้องเริ่มอีกครั้ง'}</p><button className="primary-button" onClick={() => setExitConfirmation(false)}>ฝึกต่อ</button><button className="secondary-button" onClick={() => { setExitConfirmation(false); setDrill(null); setPracticeScore(null); setStandaloneAED(false); setActiveTab('home'); }}>กลับหน้าแรก</button></div>
+        <div className="dialog-body page-stack"><p>{standaloneAED || drill ? 'โหมดทบทวนไม่บันทึกคะแนน เมื่อกลับเข้ามาจะเริ่มใหม่' : storageFailed ? 'บันทึกความคืบหน้าไม่ได้ กรุณาอย่ารีเฟรชหรือปิดแท็บนี้' : 'พักได้ในแท็บนี้ เวลาพักไม่นับรวม ถ้ารีเฟรชตอนฝึก CPR จะเริ่มจับจังหวะใหม่'}</p><button className="primary-button" onClick={() => setExitConfirmation(false)}>ฝึกต่อ</button><button className="secondary-button" onClick={() => { setExitConfirmation(false); setDrill(null); setPracticeScore(null); setStandaloneAED(false); setActiveTab('home'); }}>กลับหน้าแรก</button></div>
       </AppDialog>
       <AboutModal isOpen={isAboutOpen} onClose={() => setIsAboutOpen(false)} />
       <PlayerModal
@@ -398,6 +477,12 @@ export default function Home() {
         onClose={() => setIsPlayerOpen(false)}
         player={player}
         onPlayerChange={(nextPlayer) => {
+          if(nextPlayer?.id!==playerId && startTimeMs>0){
+            clearDraft();
+            setStartTimeMs(0);
+            setCurrentResult(null);
+            setMissionPhase("opening");
+          }
           setPlayer(nextPlayer);
         }}
       />

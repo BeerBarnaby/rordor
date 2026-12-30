@@ -1,4 +1,5 @@
 "use client";
+import {usePart} from "@/lib/missionDraft";
 import { useEffect, useState } from "react";
 import { ArrowRight, CircleAlert, CircleCheck, CircleX, RotateCcw } from "lucide-react";
 import { getEmergencyCallFields } from "@/data/scenarios";
@@ -27,8 +28,8 @@ export function EmergencyCallSimulation({
 }) {
   const [voiceError,setVoiceError]=useState(false);
 
-  const [dial,setDial]=useState("");
-  const [connected,setConnected]=useState(false);
+  const [dial,setDial]=usePart("dial","");
+  const [connected,setConnected]=usePart("connected",false);
   const [dialError,setDialError]=useState(false);
   const [fields] = useState(() =>
     getEmergencyCallFields(scenario).map((field) => ({
@@ -36,14 +37,14 @@ export function EmergencyCallSimulation({
       options: shuffle(field.options),
     })),
   );
-  const [index, setIndex] = useState(0);
-  const [answers, setAnswers] = useState<
+  const [index, setIndex] = usePart("index",0);
+  const [answers, setAnswers] = usePart<
     Record<string, { optionId: string; state: AnswerState; feedback: string }>
-  >({});
-  const [firstAnswers, setFirstAnswers] = useState<
+  >("answers",{});
+  const [firstAnswers, setFirstAnswers] = usePart<
     Record<string, { state: AnswerState; feedback: string }>
-  >({});
-  const [finished, setFinished] = useState(false);
+  >("firstAnswers",{});
+  const [finished, setFinished] = usePart("finished",false);
   const field = fields[index];
   const answer = answers[field.id];
   useEffect(()=>()=>{ window.speechSynthesis?.cancel() },[index,answer]);
@@ -96,6 +97,7 @@ export function EmergencyCallSimulation({
         <>
           {index === 0 && <aside className="call-context"><strong>{scenario.title}</strong><span>{scenario.locationAnswer.replace(/ครับ$/, '')}</span></aside>}
           {index > 0 && <details className="reference-details call-history"><summary>บทสนทนาก่อนหน้า ({index})</summary>{fields.slice(0, index).map(item => <div className="call-history-pair" key={item.id}><p><strong>เจ้าหน้าที่:</strong> {item.question.replace(/^เจ้าหน้าที่ 1669: /, '').replaceAll('"', '')}</p><p><strong>คุณ:</strong> {item.options.find(option => option.id === answers[item.id]?.optionId)?.text}</p></div>)}</details>}
+          <p className="call-connected"><span aria-hidden="true"/> กำลังสนทนา · สายจำลอง</p>
           <div key={field.id} className="conversation-prompt call-bubble">
             <p className="operator-label">เจ้าหน้าที่ 1669</p>
             <button className="secondary-button" onClick={()=>{

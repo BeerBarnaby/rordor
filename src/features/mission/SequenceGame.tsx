@@ -1,4 +1,5 @@
 "use client";
+import {usePart} from "@/lib/missionDraft";
 
 import React, { useState, useCallback } from "react";
 import { INITIAL_SEQUENCE_CARDS } from "@/data/scenarios";
@@ -23,16 +24,16 @@ interface SequenceGameProps {
 export const SequenceGame: React.FC<SequenceGameProps> = ({
   onCompleteStep, situation, practice,
 }) => {
-  const [availableCards, setAvailableCards] = useState<SequenceCardItem[]>(() =>
+  const [availableCards, setAvailableCards] = usePart<SequenceCardItem[]>("availableCards",() =>
     [...INITIAL_SEQUENCE_CARDS].sort(() => Math.random() - 0.5),
   );
-  const [selectedCards, setSelectedCards] = useState<SequenceCardItem[]>([]);
-  const [isSubmitted, setIsSubmitted] = useState<boolean>(false);
-  const [feedbackList, setFeedbackList] = useState<
+  const [selectedCards, setSelectedCards] = usePart<SequenceCardItem[]>("selectedCards",[]);
+  const [isSubmitted, setIsSubmitted] = usePart<boolean>("isSubmitted",false);
+  const [feedbackList, setFeedbackList] = usePart<
     { isCorrect: boolean; text: string }[]
-  >([]);
+  >("feedbackList",[]);
   const [hint,setHint] = useState("");
-  const [score, setScore] = useState<number>(0);
+  const [score, setScore] = usePart<number>("score",0);
   const targetStepCount = INITIAL_SEQUENCE_CARDS.filter(
     (card) => card.isCorrect,
   ).length;

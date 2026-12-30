@@ -1,4 +1,5 @@
 "use client";
+import {usePart} from "@/lib/missionDraft";
 
 import Image from "next/image";
 import { useEffect, useState } from "react";
@@ -59,10 +60,10 @@ const cards: {question:string; context:string; options:Option[]}[] = [
 export function Incident({scenario,onDone,active}:{
   scenario:ScenarioVariant; onDone:(report:SceneReport)=>void; active:boolean;
 }) {
-  const [index,setIndex]=useState(0);
-  const [failed,setFailed]=useState<number[]>([]);
-  const [feedback,setFeedback]=useState("");
-  const [relay,setRelay]=useState<Relay>("runner");
+  const [index,setIndex]=usePart("index",0);
+  const [failed,setFailed]=usePart<number[]>("failed",[]);
+  const [feedback,setFeedback]=usePart("feedback","");
+  const [relay,setRelay]=usePart<Relay>("relay","runner");
   const [speaking,setSpeaking]=useState(false);
   const [silent,setSilent]=useState(false);
   useEffect(()=>{
@@ -109,8 +110,8 @@ export function Incident({scenario,onDone,active}:{
     {silent && <p role="status">เครื่องนี้เล่นเสียงไม่ได้ อ่านสถานการณ์ด้านล่างได้เลย</p>}
     <IncidentPicture scenario={scenario} step={index}/>
     <div className="incident-meter" aria-label="ความคืบหน้าของฉาก">{cards.map((c,i)=><span key={c.question} data-lit={i<=index}/>)}</div>
-    {card ? <div className="incident-step" >
-      <div aria-live="polite" aria-atomic="true"><p>{line}</p><h1>{card.question}</h1></div>
+    {card ? <div className="incident-step" key={index} >
+      <div aria-live="polite" aria-atomic="true"><div className="coach-line" data-hint={Boolean(feedback)}><Image src="/images/training/prom-companion-home-v1.png" alt="" width={44} height={66}/><p>{line}</p></div><h1>{card.question}</h1></div>
       {feedback && <aside role="alert"><strong>ลองตัดสินใจอีกครั้ง</strong><p>{feedback}</p></aside>}
       <div className="incident-actions">{card.options.map((option,k)=>
         <button key={option.text} onClick={()=>choose(option)}><span>{k+1}</span>{option.text}</button>

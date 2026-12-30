@@ -20,6 +20,7 @@ export const CPRGame: React.FC<CPRGameProps> = ({
   onCompleteStep,
 }) => {
   const audio=useRef<AudioContext|null>(null);
+  const [haptics,setHaptics]=useState(false);
   const [guide,setGuide]=useState(false);
   const [audioError,setAudioError]=useState(false);
   useEffect(()=>()=>{void audio.current?.close()},[]);
@@ -101,9 +102,9 @@ export const CPRGame: React.FC<CPRGameProps> = ({
     }
     if (mode !== "compressing" || !active || !visible) return;
 
-    if (typeof window !== "undefined" && "vibrate" in navigator) {
+    if (haptics && typeof window !== "undefined" && "vibrate" in navigator) {
       try {
-        navigator.vibrate(45);
+        navigator.vibrate(24);
       } catch {}
     }
 
@@ -212,6 +213,7 @@ export const CPRGame: React.FC<CPRGameProps> = ({
         if(guide){setGuide(false);return}
         try{audio.current ??= new AudioContext();await audio.current.resume();setGuide(true);setAudioError(false)}catch{setAudioError(true)}
       }}>{guide?"ปิดเสียงจังหวะ":"เปิดเสียงจังหวะ · 110 ครั้ง/นาที"}</button>}
+      {mode==="ready" && typeof navigator!=="undefined" && "vibrate" in navigator && <label className="tap-option"><input type="checkbox" checked={haptics} onChange={e=>setHaptics(e.target.checked)}/> สั่นเมื่อแตะฝึกจังหวะ</label>}
       {audioError && <p role="status">เสียงไม่พร้อมใช้งาน ฝึกต่อได้ตามปกติ</p>}
       {mode === "ready" && (
         <section className="cpr-ready">
