@@ -52,6 +52,7 @@ interface Props {
   leaderboard: LeaderboardEntry[];
   player: PlayerProfile | null;
   onOpenPlayer: () => void;
+  onAbout?: () => void;
   leaderboardLoading: boolean;
   leaderboardError: string;
   onReloadLeaderboard: () => void;
@@ -68,7 +69,7 @@ export function HomeDashboard({
   currentStep,
   leaderboard,
   player,
-  onOpenPlayer,
+  onOpenPlayer, onAbout,
   leaderboardLoading, leaderboardError, onReloadLeaderboard,
   syncMessage, pendingCount, onRetrySync,
 }: Props) {
@@ -86,6 +87,7 @@ export function HomeDashboard({
     ["cpr","การทำ CPR เบื้องต้น","lesson-cpr"],
     ["aed","ใช้เครื่อง AED","prom-aed-clear"],
   ] as const;
+  const readCount = lessons.filter(([id])=>progress.completedTopicIds.includes(id)).length;
   const records = progress.history.filter(item => (item.playerId ?? null) === (player?.id ?? null));
   const last = records[0];
   const hasProgress = Boolean(last || player?.xp || pendingCount || syncMessage);
@@ -101,18 +103,27 @@ export function HomeDashboard({
       <FieldScene />
       <div className="field-copy">
         <h1>{continuing ? <>พร้อมฝึกต่อ<br/>กันไหม?</> : <>เพื่อนล้มลงตรงหน้า<br/>คุณจะทำอย่างไร?</>}</h1>
-        <p>{continuing ? 'พักไว้ช่วงที่ '+(Number(currentStep)+1)+' จาก 4' : 'ลองประเมินเหตุ แจ้ง 1669 และฝึกจังหวะ CPR'}</p>
+        <p>{continuing ? 'พักไว้ช่วงที่ '+(Number(currentStep)+1)+' จาก 4' : <>ลองประเมินเหตุ แจ้ง 1669 <span className="keep-phrase">และฝึกจังหวะ CPR</span></>}</p>
         <button className="primary-button" onClick={onStart}>{continuing ? 'ฝึกต่อ · '+currentLabel : last ? 'ฝึกอีกครั้ง' : 'เริ่มภารกิจ'} <ArrowRight size={20}/></button>
         {player && <small>ใช้โปรไฟล์ {player.displayName}</small>}
       </div>
     </section>
     {review && <button className="field-review" onClick={()=>onLearn(review.item[0])}>จากผลครั้งล่าสุด ลองทบทวนบทเรียน · {review.item[1]} ({review.score}/100) <ChevronRight/></button>}
-    <div className="field-heading"><h2>คู่มือภาคสนาม</h2><span>เรียนแล้ว {localGame.completedTopicCount} / 4</span></div>
+    <div className="field-heading"><h2>คู่มือภาคสนาม</h2><div className="read-summary">
+        <span>เรียนแล้ว {readCount} / {lessons.length}</span>
+        <div className="read-meter" aria-hidden="true">{lessons.map(([id])=>
+          <i key={id} data-read={progress.completedTopicIds.includes(id)}/>
+        )}</div>
+      </div></div>
     <div className="field-lessons">{lessons.map(([id,title,cover],i)=>
       <button key={id} onClick={()=>onLearn(id)}>
         <Image src={'/images/training/'+cover+'-v1.png'} width={240} height={150} alt=""/>
-        <span><small>{progress.completedTopicIds.includes(id)?'เรียนแล้ว':i===3?'บทเสริม':'บทที่ 0'+(i+1)}</small><strong>{title}</strong></span><ChevronRight size={18}/>
+        <span><small>{i===3?'บทเสริม':'บทที่ 0'+(i+1)}{progress.completedTopicIds.includes(id) && <span className="read-mark"><Check size={14} aria-hidden/> เรียนแล้ว</span>}</small><strong>{title}</strong></span><ChevronRight size={18} aria-hidden/>
       </button>)}</div>
+    {onAbout && <footer className="field-footer">
+      <span>หน่วยฝึก นศท. มทบ. 37</span>
+      <button type="button" onClick={onAbout}>เกี่ยวกับโครงการ <ChevronRight size={16} aria-hidden/></button>
+    </footer>}
   </div>;
   const comparable = records.filter(item=>item.scoringVersion===last?.scoringVersion);
   const best = Math.max(0,...comparable.map(item=>item.overallScore));

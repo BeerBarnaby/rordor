@@ -1,7 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Prompt } from "next/font/google";
+import { Prompt, Noto_Sans_Thai } from "next/font/google";
 import "./globals.css";
 import "./field.css";
+
+const readingThai = Noto_Sans_Thai({
+  subsets: ["thai", "latin"],
+  variable: "--font-reading-thai",
+  display: "swap",
+});
 
 const promptThai = Prompt({
   weight: ["400", "500", "600", "700"],
@@ -49,7 +55,7 @@ export default function RootLayout({
   return (
     <html
       lang="th"
-      className={`${promptThai.variable} h-full antialiased`}
+      className={`${promptThai.variable} ${readingThai.variable} h-full antialiased`}
     >
       <body className="min-h-full font-sans">{children}</body>
     </html>

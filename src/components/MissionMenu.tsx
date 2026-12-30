@@ -30,7 +30,7 @@ export function MissionMenu({ continuing, onMain, onAED, onDrill }: {
         <div className="mission-info">
           <span>ภารกิจเสริม · ไม่เพิ่ม XP</span>
           <h2 id="aed-mission-title">ใช้เครื่อง AED</h2>
-          <p>ฝึกเปิดเครื่องและติดแผ่น ลองทำตามคำสั่งทั้งกรณีที่เครื่องแนะนำให้ช็อกและไม่ช็อก</p>
+          <p>ฝึกเปิดเครื่อง ติดแผ่น และทำตามคำสั่งทั้งกรณีที่เครื่องแนะนำให้ช็อกและไม่ช็อก</p>
         </div>
         <button className="secondary-button" onClick={onAED}>ฝึกใช้ AED<ArrowRight size={19} aria-hidden/></button>
       </section>

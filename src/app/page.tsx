@@ -344,6 +344,7 @@ export default function Home() {
       {/* 1. HOME TAB */}
       {(activeTab === "home" || activeTab === "results") && (
         <HomeDashboard
+          onAbout={() => setIsAboutOpen(true)}
           progress={userProgress}
           results={activeTab === "results"}
           onLearn={(topic) => { setLearningTopic(topic); setActiveTab("learn"); }}
