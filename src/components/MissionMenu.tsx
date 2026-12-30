@@ -26,7 +26,7 @@ export function MissionMenu({ continuing, onMain, onAED, onDrill }: {
         <button className="primary-button" onClick={onMain}>{continuing ? "ฝึกต่อ" : "เริ่มฝึก"}<ArrowRight size={19} aria-hidden/></button>
       </section>
       <section className="mission-choice mission-choice-extra" aria-labelledby="aed-mission-title">
-        <Image className="mission-art" src="/images/training/prom-aed-clear-v1.png" width={1536} height={1024} sizes="(min-width: 940px) 430px, (min-width: 768px) 43vw, 92vw" alt=""/>
+        <Image className="mission-art" src="/images/training/incident-aed.webp" width={1440} height={640} unoptimized alt=""/>
         <div className="mission-info">
           <span>ภารกิจเสริม · ไม่เพิ่ม XP</span>
           <h2 id="aed-mission-title">ใช้เครื่อง AED</h2>
