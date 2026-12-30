@@ -199,7 +199,7 @@
 .app-shell main:focus {outline:none}
 .app-shell .mission-menu {max-width:920px;gap:22px}
 .app-shell .mission-choice {overflow:hidden;padding:0;gap:0;border-radius:18px}
-.app-shell .mission-choice .mission-art {width:100%;height:auto;aspect-ratio:2.25;object-fit:cover;object-position:center}
+.app-shell .mission-choice .mission-art {width:100%;height:auto;aspect-ratio:2.25;object-fit:contain;object-position:center;background:#fdf8f4}
 .mission-info {padding:18px}
 .mission-info span {font-size:14px;color:var(--color-pine);font-weight:600}
 .mission-info h2,.drill-list h2 {font-size:22px;font-weight:700;line-height:1.45;margin:5px 0}

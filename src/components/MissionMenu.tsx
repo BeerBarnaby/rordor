@@ -17,7 +17,7 @@ export function MissionMenu({ continuing, onMain, onAED, onDrill }: {
     <h1 className="page-title">เลือกภารกิจ</h1>
     <div className="mission-choice-grid">
       <section className="mission-choice mission-choice-main" aria-labelledby="core-mission-title">
-        <Image className="mission-art" src="/images/training/incident-field.webp" width={1440} height={640} unoptimized alt=""/>
+        <Image className="mission-art" src="/images/training/lesson-assessment-v1.png" width={1586} height={992} sizes="(min-width: 768px) 360px, 82vw" alt=""/>
         <div className="mission-info">
           <span>{continuing ? "ฝึกค้างไว้" : "ภารกิจหลัก · ประมาณ 5 นาที"}</span>
           <h2 id="core-mission-title">ช่วยเพื่อนหมดสติ</h2>
@@ -26,7 +26,7 @@ export function MissionMenu({ continuing, onMain, onAED, onDrill }: {
         <button className="primary-button" onClick={onMain}>{continuing ? "ฝึกต่อ" : "เริ่มฝึก"}<ArrowRight size={19} aria-hidden/></button>
       </section>
       <section className="mission-choice mission-choice-extra" aria-labelledby="aed-mission-title">
-        <Image className="mission-art" src="/images/training/incident-aed.webp" width={1440} height={640} unoptimized alt=""/>
+        <Image className="mission-art" src="/images/training/prom-aed-clear-v1.png" width={1536} height={1024} sizes="(min-width: 768px) 360px, 82vw" alt=""/>
         <div className="mission-info">
           <span>ภารกิจเสริม · ไม่เพิ่ม XP</span>
           <h2 id="aed-mission-title">ใช้เครื่อง AED</h2>
