@@ -395,3 +395,21 @@
   .field-lessons button:hover strong,.field-footer button:hover {color:var(--color-pine);text-decoration:underline;text-underline-offset:4px}
   .app-shell .nav-item:not([aria-current=page]):hover {background:#f2f5ee}
 }
+
+/* Align the action with its lesson number, even if the title wraps. */
+.learning-screen .lesson-card-copy {
+  display:grid;grid-template-columns:minmax(0,1fr) auto;
+  gap:4px 8px;align-items:center;align-content:center;width:100%;
+}
+.learning-screen .lesson-card-copy :is(strong,.caption) {grid-column:1/-1;margin-top:0}
+.learning-screen .lesson-card-copy .module-open {
+  grid-row:1;grid-column:2;min-height:22px;width:auto;margin:0;color:var(--color-pine)
+}
+.learning-screen .lesson-card-copy .module-open svg {width:18px}
+@media(max-width:767px){
+  .learning-screen .lesson-card .lesson-cover img {height:88px}
+  .app-shell .learning-screen .lesson-card {min-height:112px}
+}
+@media(max-width:359px){
+  .app-shell .learning-screen .lesson-card {grid-template-columns:64px minmax(0,1fr);gap:10px}
+}
