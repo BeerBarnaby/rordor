@@ -1,4 +1,5 @@
 "use client";
+import {isSupabaseConfigured} from "@/lib/supabase/client";
 
 import {draftKey, DraftContext, readPart, writePart, clearDraft} from "@/lib/missionDraft";
 import {MissionCheck} from "@/components/MissionCheck";
@@ -110,7 +111,7 @@ export default function Home() {
 
   const [pre,setPre]=useState<number|null>(null);
   const [storageFailed,setStorageFailed]=useState(false);
-  const [sessionReady,setSessionReady]=useState(false);
+  const [sessionReady,setSessionReady]=useState(!isSupabaseConfigured());
   const elapsedMs=useRef(0);
   const runningFrom=useRef<number|null>(null);
   function elapsedNow(){
@@ -201,6 +202,7 @@ export default function Home() {
 
   useEffect(() => {
     let active = true;
+    if(!isSupabaseConfigured())return;
     const restore = () => restorePlayerSession().then(
       (session) => {
         if (!active) return;
@@ -217,6 +219,7 @@ export default function Home() {
 
   useEffect(() => {
     let active = true;
+    if(!isSupabaseConfigured())return;
     getLeaderboard().then(entries => {
       if (active) { setLeaderboard(entries); setLeaderboardError(''); }
     }).catch(() => {
@@ -460,7 +463,7 @@ export default function Home() {
                 onRetrySync={onlineSync.retry}
               />
               {pre!==null && <MissionCheck value={pre}/>}
-              {offerPostMissionSurvey && <PostMissionSurvey isLoggedIn={Boolean(player)} onLogin={() => setIsPlayerOpen(true)} />}
+              {isSupabaseConfigured() && offerPostMissionSurvey && <PostMissionSurvey isLoggedIn={Boolean(player)} onLogin={() => setIsPlayerOpen(true)} />}
             </>
           )}
         </div>

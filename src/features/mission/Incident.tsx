@@ -60,7 +60,8 @@ const cards: {question:string; context:string; options:Option[]}[] = [
 export function Incident({scenario,onDone,active}:{
   scenario:ScenarioVariant; onDone:(report:SceneReport)=>void; active:boolean;
 }) {
-  const [index,setIndex]=usePart("index",0);
+  const [savedIndex,setIndex]=usePart("index",0);
+  const index=Number.isInteger(savedIndex) && savedIndex>=0 && savedIndex<=cards.length ? savedIndex : 0;
   const [failed,setFailed]=usePart<number[]>("failed",[]);
   const [feedback,setFeedback]=usePart("feedback","");
   const [relay,setRelay]=usePart<Relay>("relay","runner");

@@ -21,7 +21,7 @@ export function MissionCheck({before=false,value,onResult}:{before?:boolean;valu
       {items.map((entry,i)=><p key={entry.q}>{answers[i]===entry.correct?"ตอบถูก":"ทบทวน"} · {entry.q} — {entry.choices[entry.correct]}</p>)}</div> :
       <fieldset><legend aria-live="polite">{index+1}/3 · {item.q}</legend>
       {item.choices.map((_,i)=>{
-        const choice=before?i:(i+index+1)%item.choices.length;
+        const choice=before?i:(i+2)%item.choices.length;
         return <button type="button" key={i} onClick={()=>{
           setAnswers([...answers,choice]);
           if(index===items.length-1)onResult?.(score+Number(choice===item.correct));

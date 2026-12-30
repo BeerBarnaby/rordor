@@ -37,7 +37,8 @@ export function EmergencyCallSimulation({
       options: shuffle(field.options),
     })),
   );
-  const [index, setIndex] = usePart("index",0);
+  const [savedIndex, setIndex] = usePart("index",0);
+  const index=Number.isInteger(savedIndex) && fields[savedIndex] ? savedIndex : 0;
   const [answers, setAnswers] = usePart<
     Record<string, { optionId: string; state: AnswerState; feedback: string }>
   >("answers",{});

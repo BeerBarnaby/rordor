@@ -1,4 +1,5 @@
 "use client";
+import {isSupabaseConfigured} from "@/lib/supabase/client";
 
 import { ArrowRight, Check, ChevronRight, Trophy } from "lucide-react";
 import { FieldScene } from "./FieldScene";
@@ -205,7 +206,7 @@ export function HomeDashboard({
           <p className="caption mt-2">เรียนแล้ว {localGame.completedTopicCount} จาก 4 บท</p>
         </div>
 
-        <div className="leaderboard-card">
+        {isSupabaseConfigured() ? <div className="leaderboard-card">
           <div className="game-heading">
             <div>
               <h2 className="section-title !mb-1">อันดับผู้ฝึก</h2>
@@ -236,7 +237,7 @@ export function HomeDashboard({
             <ChevronRight size={18} />
           </button>
           <details className="reference-details"><summary>วิธีคิดคะแนนและจัดอันดับ</summary><p className="content-meta mt-2">คะแนนคือค่าเฉลี่ยจากลำดับช่วยเหลือ การแจ้งเหตุ และจังหวะ CPR ใช้คะแนนที่ดีที่สุดในการจัดอันดับ หากเท่ากัน ดูคะแนนจังหวะ แล้วดูจำนวนครั้งที่ฝึก</p><p className="content-meta mt-2">ไม่รวมคะแนนสูตรเดิม และไม่ใช่ผลประเมินภาคปฏิบัติ</p></details>
-        </div>
+        </div> : <p className="caption">ผลฝึกเก็บในเบราว์เซอร์นี้เท่านั้น เวอร์ชันนี้ยังไม่เชื่อมอันดับออนไลน์</p>}
       </section>}
 
     </div>

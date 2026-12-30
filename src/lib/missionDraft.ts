@@ -7,7 +7,10 @@ export const DraftContext = createContext("");
 export function readPart<T>(name:string, fallback:T): T {
   try {
     const raw=sessionStorage.getItem(name);
-    return raw===null ? fallback : JSON.parse(raw);
+    if(raw===null)return fallback;
+    const value=JSON.parse(raw);
+    if(fallback!==null && (value===null || typeof value!==typeof fallback || Array.isArray(value)!==Array.isArray(fallback)))return fallback;
+    return value;
   } catch { return fallback; }
 }
 export function writePart(name:string, data:unknown) {
