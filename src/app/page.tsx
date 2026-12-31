@@ -1,9 +1,14 @@
 "use client";
+import {isSupabaseConfigured} from "@/lib/supabase/client";
 
+import {draftKey, DraftContext, readPart, writePart, clearDraft} from "@/lib/missionDraft";
+import {MissionCheck} from "@/components/MissionCheck";
 import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Incident, IncidentPicture, type SceneReport } from "@/features/mission/Incident";
+import { ROTC_CPR_STEPS } from "@/data/rotcProtocol";
 import { MissionMenu } from '@/components/MissionMenu';
 import { MobileContainer } from "@/components/MobileContainer";
-import { HomeDashboard, TrainingSteps } from "@/components/HomeDashboard";
+import { HomeDashboard } from "@/components/HomeDashboard";
 import { AboutModal } from "@/components/AboutModal";
 import { PlayerModal } from "@/components/PlayerModal";
 import { LearningCenter } from "@/features/learning/LearningCenter";
@@ -34,9 +39,9 @@ import {
   restorePlayerSession,
 } from "@/lib/player";
 
-type TabType = "home" | "learn" | "mission" | "about";
+type TabType = "home" | "learn" | "mission" | "results" | "about";
 type MissionPhase =
-  "opening" | "sequence" | "call1669" | "cpr" | "debrief";
+  "opening" | "scene" | "sequence" | "call1669" | "cpr" | "debrief";
 
 function subscribeProgress(callback: () => void) {
   window.addEventListener("storage", callback);
@@ -53,8 +58,11 @@ export default function Home() {
   const [activeTab, setActiveTab] = useState<TabType>("home");
   const [isAboutOpen, setIsAboutOpen] = useState<boolean>(false);
   const [isPlayerOpen, setIsPlayerOpen] = useState<boolean>(false);
+  const [drill,setDrill] = useState<"assessment"|"call1669"|"cpr"|null>(null);
+  const [practiceScore,setPracticeScore] = useState<number|null>(null);
   const [standaloneAED, setStandaloneAED] = useState(false);
   const [missionMenu, setMissionMenu] = useState(false);
+  const [lessonVisit, setLessonVisit] = useState(0);
   const [learningTopic, setLearningTopic] = useState<string | null>(null);
   const [exitConfirmation, setExitConfirmation] = useState(false);
   const [player, setPlayer] = useState<PlayerProfile | null>(null);
@@ -75,7 +83,8 @@ export default function Home() {
 
   // Mission State
   const [missionPhase, setMissionPhase] = useState<MissionPhase>("opening");
-  const [sequenceScore, setSequenceScore] = useState<number>(0);
+  const [sceneReport,setSceneReport] = useState<SceneReport|null>(null);
+  const [rhythm,setRhythm] = useState({score:0,bpm:0});
   const [callScore, setCallScore] = useState<number>(0);
   const [collectedMistakes, setCollectedMistakes] = useState<string[]>([]);
   const [startTimeMs, setStartTimeMs] = useState<number>(0);
@@ -86,13 +95,11 @@ export default function Home() {
   const actualTimeline = useRef<TimelineEntry[]>([]);
   const missionOwner = useRef<string | undefined>(undefined);
   function recordEvent(title: string, isSuccess: boolean, note?: string) {
-    const elapsed = Math.max(0, Math.round((Date.now() - startTimeMs) / 1000));
+    const elapsed = Math.max(0, Math.round(elapsedNow() / 1000));
     actualTimeline.current.push({ timestamp: `${String(Math.floor(elapsed / 60)).padStart(2, '0')}:${String(elapsed % 60).padStart(2, '0')}`, title, isSuccess, note });
   }
-  const scenario =
-    SCENARIO_VARIANTS[
-      (Math.max(attemptKey, 1) - 1) % SCENARIO_VARIANTS.length
-    ];
+  const [locationIndex,setLocationIndex]=useState(0);
+  const scenario=SCENARIO_VARIANTS[locationIndex];
   const inProgress = startTimeMs > 0 && missionPhase !== "debrief";
   const playerId = player?.id;
   const onlineSync = useAttemptSync(playerId, (updated) => {
@@ -100,13 +107,94 @@ export default function Home() {
     setLeaderboardLoading(true);
     setLeaderboardRefresh(value => value + 1);
   });
-  const focusMode = activeTab === "mission" && !missionMenu && (inProgress || standaloneAED);
+  const focusMode = activeTab === "mission" && !missionMenu && (inProgress || standaloneAED || Boolean(drill));
+
+  const [pre,setPre]=useState<number|null>(null);
+  const [storageFailed,setStorageFailed]=useState(false);
+  const [sessionReady,setSessionReady]=useState(!isSupabaseConfigured());
+  const elapsedMs=useRef(0);
+  const runningFrom=useRef<number|null>(null);
+  function elapsedNow(){
+    return elapsedMs.current+(runningFrom.current===null?0:Math.max(0,performance.now()-runningFrom.current));
+  }
+  const tracked=inProgress && missionPhase!=="opening" && focusMode && !exitConfirmation && !drill && !standaloneAED && !isAboutOpen && !isPlayerOpen;
+
+  useEffect(()=>{
+    if(!sessionReady || startTimeMs!==0)return;
+    const saved=readPart<null|{
+      owner:string|null; phase:MissionPhase; location:number; elapsed:number; report:SceneReport|null;
+      timeline:TimelineEntry[]; rhythm:typeof rhythm; call:number; mistakes:string[]; pre:number|null;
+    }>(draftKey,null);
+    if(!saved || saved.owner!==(playerId??null) || !["opening","scene","call1669","cpr","sequence"].includes(saved.phase)
+       || !Number.isInteger(saved.location) || !SCENARIO_VARIANTS[saved.location] || !Number.isFinite(saved.elapsed)
+       || saved.elapsed<0 || !Array.isArray(saved.timeline) || !Array.isArray(saved.mistakes)
+       || !saved.rhythm || (saved.report && (!Array.isArray(saved.report.retries) || saved.report.retries.some(i=>!ROTC_CPR_STEPS[i])))) return;
+    // Cancel a pending tab restore if the player or attempt changed during hydration.
+    let cancelled=false;
+    queueMicrotask(()=>{
+      if(cancelled)return;
+      missionOwner.current=playerId;
+      elapsedMs.current=saved.elapsed;
+      actualTimeline.current=saved.timeline;
+      setLocationIndex(saved.location);
+      setSceneReport(saved.report);
+      setCallScore(saved.call);
+      setCollectedMistakes(saved.mistakes);
+      setRhythm(saved.rhythm);
+      setPre(saved.pre);
+      setMissionPhase(saved.phase);
+      setAttemptKey(1);
+      setStartTimeMs(Date.now());
+    });
+    return ()=>{cancelled=true};
+  },[sessionReady,playerId,startTimeMs]);
+
+  useEffect(()=>{
+    if(!inProgress)return;
+    function save(){
+      const ok=writePart(draftKey,{owner:missionOwner.current??null,phase:missionPhase,location:locationIndex,
+        elapsed:Math.round(elapsedNow()),report:sceneReport,timeline:actualTimeline.current,rhythm,
+        call:callScore,mistakes:collectedMistakes,pre});
+      setStorageFailed(!ok);
+    }
+    function stop(){
+      elapsedMs.current=elapsedNow();
+      runningFrom.current=null;
+    }
+    function hide(){stop();save()}
+    function change(){
+      stop();
+      if(tracked && !document.hidden)runningFrom.current=performance.now();
+      save();
+    }
+    change();
+    document.addEventListener("visibilitychange",change);
+    window.addEventListener("pagehide",hide);
+    window.addEventListener("pageshow",change);
+    return ()=>{
+      stop();
+      document.removeEventListener("visibilitychange",change);
+      window.removeEventListener("pagehide",hide);
+      window.removeEventListener("pageshow",change);
+    };
+  },[inProgress,tracked,missionPhase,locationIndex,sceneReport,rhythm,callScore,collectedMistakes,pre,attemptKey]);
+
+  useEffect(()=>{
+    if(missionPhase==="debrief")clearDraft();
+  },[missionPhase]);
   const continueTraining = () => {
     setMissionMenu(false);
     setStandaloneAED(false);
     if (inProgress) setActiveTab("mission");
     else handleStartMission();
   };
+  function startDrill(id:"assessment"|"call1669"|"cpr"){
+    setStandaloneAED(false);
+    setDrill(id);
+    setPracticeScore(null);
+    setMissionMenu(false);
+    setActiveTab("mission");
+  }
   const startAEDMission = () => {
     setMissionMenu(false);
     setStandaloneAED(true);
@@ -114,17 +202,19 @@ export default function Home() {
   };
 
   useEffect(() => {
+    document.getElementById("main-content")?.focus({preventScroll:true});
     window.scrollTo({ top: 0, behavior: "instant" });
-  }, [activeTab, missionPhase]);
+  }, [activeTab, missionPhase, drill, practiceScore, missionMenu, lessonVisit, standaloneAED]);
 
   useEffect(() => {
     let active = true;
+    if(!isSupabaseConfigured())return;
     const restore = () => restorePlayerSession().then(
       (session) => {
         if (!active) return;
         setPlayer(session?.profile ?? null);
       },
-    ).catch(() => { /* Guest training stays available when the network fails. */ });
+    ).catch(() => { /* Guest training stays available when the network fails. */ }).finally(()=>{if(active)setSessionReady(true)});
     void restore();
     window.addEventListener('online', restore);
     return () => {
@@ -135,6 +225,7 @@ export default function Home() {
 
   useEffect(() => {
     let active = true;
+    if(!isSupabaseConfigured())return;
     getLeaderboard().then(entries => {
       if (active) { setLeaderboard(entries); setLeaderboardError(''); }
     }).catch(() => {
@@ -144,14 +235,20 @@ export default function Home() {
   }, [leaderboardRefresh]);
 
   const handleStartMission = () => {
+    clearDraft();
+    elapsedMs.current=0;
+    runningFrom.current=null;
+    setPre(null);
     missionOwner.current = player?.id;
     setQueueWarning('');
     setMissionMenu(false);
     setStandaloneAED(false);
     setActiveTab("mission");
+    if(attemptKey>0)setLocationIndex(i=>(i+1)%SCENARIO_VARIANTS.length);
     setAttemptKey((previous) => previous + 1);
     setMissionPhase("opening");
-    setSequenceScore(0);
+    setSceneReport(null);
+    setRhythm({score:0,bpm:0});
     setCallScore(0);
     setCollectedMistakes([]);
     actualTimeline.current = [];
@@ -160,11 +257,7 @@ export default function Home() {
 
   const handleSequenceComplete = (score: number, mistakes: string[]) => {
     recordEvent('จบแบบฝึกจัดลำดับ', score >= 80);
-    setSequenceScore(score);
-    if (mistakes.length > 0) {
-      setCollectedMistakes((prev) => [...prev, ...mistakes]);
-    }
-    setMissionPhase("call1669");
+    finishMainMission(rhythm.score, rhythm.bpm, score, mistakes);
   };
 
   const handleCallComplete = (score: number, mistakes: string[]) => {
@@ -178,15 +271,16 @@ export default function Home() {
 
   const handleCprComplete = (rhythmScore: number, avgBpm: number) => {
     recordEvent('จบการฝึกจังหวะด้วยการแตะ', rhythmScore >= 70, `จังหวะเฉลี่ย ${avgBpm} ครั้ง/นาที`);
-    finishMainMission(rhythmScore, avgBpm);
+    setRhythm({score:rhythmScore,bpm:avgBpm});
+    setMissionPhase("sequence");
   };
 
-  const finishMainMission = (rhythmScore: number, avgBpm: number) => {
+  const finishMainMission = (rhythmScore: number, avgBpm: number, sequenceScore: number, sequenceMistakes: string[]) => {
 
     // Build Final Mission Result & Save Progress
     const totalTimeSeconds = Math.max(
       1,
-      Math.round((Date.now() - startTimeMs) / 1000),
+      Math.round(elapsedNow() / 1000),
     );
 
     const skillScores: SkillScores = {
@@ -216,7 +310,7 @@ export default function Home() {
       cprAverageBpm: avgBpm,
       cprRhythmScore: rhythmScore,
       callCompletenessScore: callScore,
-      mistakes: [...collectedMistakes],
+      mistakes: [...collectedMistakes, ...sequenceMistakes],
     };
 
     setCurrentResult(result);
@@ -241,7 +335,7 @@ export default function Home() {
           setMissionMenu(true);
           setActiveTab('mission');
         } else {
-          if (tab === 'learn') setLearningTopic(null);
+          if (tab === 'learn') { setLearningTopic(null); setLessonVisit(n=>n+1); }
           setActiveTab(tab);
         }
       }}
@@ -250,13 +344,16 @@ export default function Home() {
       playerName={player?.displayName}
       focusMode={focusMode}
       trainingTone={standaloneAED ? "aed" : "standard"}
-      onExitTraining={() => setExitConfirmation(true)}
+      onExitTraining={() => {window.speechSynthesis?.cancel();setExitConfirmation(true)}}
     >
+      {storageFailed && inProgress && <p role="status" className="caption">เก็บความคืบหน้าไม่ได้ อย่ารีเฟรชหรือปิดแท็บนี้</p>}
       {/* 1. HOME TAB */}
-      {activeTab === "home" && (
+      {(activeTab === "home" || activeTab === "results") && (
         <HomeDashboard
+          onAbout={() => setIsAboutOpen(true)}
           progress={userProgress}
-          onLearn={() => { setLearningTopic(null); setActiveTab("learn"); }}
+          results={activeTab === "results"}
+          onLearn={(topic) => { setLearningTopic(topic); setActiveTab("learn"); }}
           onStart={continueTraining}
           leaderboard={leaderboard}
           player={player}
@@ -271,7 +368,7 @@ export default function Home() {
             inProgress
               ? Math.max(
                   0,
-                  ["sequence", "call1669", "cpr"].indexOf(missionPhase),
+                  ["scene", "call1669", "cpr", "sequence"].indexOf(missionPhase),
                 )
               : undefined
           }
@@ -280,26 +377,41 @@ export default function Home() {
 
       {/* 2. LEARN TAB */}
       {activeTab === "learn" && (
-        <LearningCenter progress={userProgress} initialTopic={learningTopic} onStartMission={continueTraining} onPracticeAED={startAEDMission} />
+        <LearningCenter onDrill={startDrill} key={lessonVisit + (learningTopic ?? "index")} progress={userProgress} initialTopic={learningTopic} onStartMission={continueTraining} onPracticeAED={startAEDMission} />
       )}
 
       {/* 3. MISSION TAB / FLOW */}
-      {activeTab === 'mission' && missionMenu && <MissionMenu continuing={inProgress} onMain={continueTraining} onAED={startAEDMission} />}
+      {activeTab === 'mission' && missionMenu && <MissionMenu continuing={inProgress} onMain={continueTraining} onAED={startAEDMission} onDrill={startDrill} />}
+      {drill && (practiceScore !== null ?
+        <section className="training-screen page-stack">
+          <h1 className="page-title">ผลการทบทวน</h1>
+          {drill==="assessment" ? <p>ทบทวนครบ 7 ขั้นตอนพร้อมคำใบ้แล้ว</p> : <p className="score-number">{practiceScore} / 100</p>}
+          <p>การทบทวนรอบนี้ไม่เก็บคะแนนในประวัติ</p>
+          <button className="primary-button" onClick={()=>setPracticeScore(null)}>ลองอีกครั้ง</button>
+          <button className="secondary-button" onClick={()=>{setDrill(null);setPracticeScore(null);setMissionMenu(true)}}>เลือกภารกิจอื่น</button>
+        </section> :
+        drill==="assessment" ? <SequenceGame practice situation={scenario.title} onCompleteStep={score=>setPracticeScore(score)}/> :
+        drill==="call1669" ? <EmergencyCallSimulation practice scenario={scenario} onCompleteStep={score=>setPracticeScore(score)}/> :
+        <CPRGame practice active={!exitConfirmation} onCompleteStep={score=>setPracticeScore(score)}/>
+      )}
       {standaloneAED && <div hidden={activeTab !== 'mission' || missionMenu}><AEDPractice active={activeTab === 'mission' && !missionMenu && !exitConfirmation} onClose={() => { setStandaloneAED(false); setMissionMenu(true); }} /></div>}
       {startTimeMs > 0 && (
-        <div key={attemptKey} hidden={activeTab !== "mission" || standaloneAED || missionMenu}>
-          {missionPhase === "sequence" && (
-            <div>
-              <TrainingSteps
-                current={["sequence", "call1669", "cpr"].indexOf(
-                  missionPhase,
-                )}
-              />
-            </div>
-          )}
+        <DraftContext.Provider key={attemptKey} value={draftKey+":"+missionPhase+":"}>
+        <div hidden={activeTab !== "mission" || standaloneAED || drill !== null || missionMenu}>
+          {missionPhase === "scene" && <Incident scenario={scenario}
+            active={focusMode && !drill && !standaloneAED && !exitConfirmation}
+            onDone={report=>{
+              setSceneReport(report);
+              recordEvent(report.relay==="caller"?"เพื่อนช่วยโทรแจ้งเหตุ":"เพื่อนช่วยไปเอา AED",true);
+              setMissionPhase("call1669");
+            }}/>}
           {missionPhase === "opening" && (
             <div className="page-stack training-screen">
               <header>
+                <IncidentPicture scenario={scenario}/>
+                <div className="scene-locations" role="group" aria-label="เลือกสถานที่ฝึก">
+                  {SCENARIO_VARIANTS.map((item,i)=><button key={item.id} aria-pressed={locationIndex===i} onClick={()=>setLocationIndex(i)}>{item.setting}</button>)}
+                </div>
                 <p className="protocol-code">สถานการณ์จำลอง</p>
                 <h1 className="page-title">{scenario.title}</h1>
                 <p className="lead mt-3">
@@ -307,18 +419,19 @@ export default function Home() {
                 </p>
               </header>
               <p className="caption">
-                3 ขั้นตอน · ประมาณ 5 นาที
+                ประเมินเหตุ · แจ้ง 1669 · ฝึกจังหวะ · ทบทวนลำดับ
               </p>
               <SimulationNotice />
+              <MissionCheck before value={pre} onResult={setPre}/>
               <button
                 className="primary-button self-start"
                 onClick={() => {
                   setStartTimeMs(Date.now());
                   actualTimeline.current = [{ timestamp: '00:00', title: 'เริ่มสถานการณ์จำลอง', isSuccess: true }];
-                  setMissionPhase("sequence");
+                  setMissionPhase("scene");
                 }}
               >
-                เริ่มฝึก
+                เข้าสู่เหตุการณ์
                 <ArrowRight size={20} />
               </button>
             </div>
@@ -326,26 +439,28 @@ export default function Home() {
 
           {/* Phase 2: Sequence Game */}
           {missionPhase === "sequence" && (
-            <SequenceGame onCompleteStep={handleSequenceComplete} />
+            <SequenceGame situation="ทบทวนลำดับการช่วยเหลือ" onCompleteStep={handleSequenceComplete} />
           )}
 
           {/* Phase 3: Emergency 1669 Call Simulation */}
           {missionPhase === "call1669" && (
             <EmergencyCallSimulation
               scenario={scenario}
+              relay={sceneReport?.relay}
               onCompleteStep={handleCallComplete}
             />
           )}
 
           {/* Phase 4: CPR Rhythm Game */}
           {missionPhase === "cpr" && (
-            <CPRGame onCompleteStep={handleCprComplete} active={activeTab === 'mission' && !missionMenu && !standaloneAED && !exitConfirmation} />
+            <CPRGame onCompleteStep={handleCprComplete} active={activeTab === 'mission' && !missionMenu && !standaloneAED && !drill && !exitConfirmation} />
           )}
 
           {/* Phase 6: After Action Review (AAR) */}
           {missionPhase === "debrief" && currentResult && (
             <>
               <AfterActionReview
+                sceneNotes={sceneReport?.retries.map(i=>ROTC_CPR_STEPS[i].feedback)}
                 result={currentResult}
                 onRetryMission={handleStartMission}
                 onGoHome={() => setActiveTab("home")}
@@ -354,15 +469,17 @@ export default function Home() {
                 pendingCount={currentResult.playerId === playerId ? onlineSync.pendingCount : 0}
                 onRetrySync={onlineSync.retry}
               />
-              {offerPostMissionSurvey && <PostMissionSurvey isLoggedIn={Boolean(player)} onLogin={() => setIsPlayerOpen(true)} />}
+              {pre!==null && <MissionCheck value={pre}/>}
+              {isSupabaseConfigured() && offerPostMissionSurvey && <PostMissionSurvey isLoggedIn={Boolean(player)} onLogin={() => setIsPlayerOpen(true)} />}
             </>
           )}
         </div>
+        </DraftContext.Provider>
       )}
 
       {/* About Modal */}
       <AppDialog open={exitConfirmation} onClose={() => setExitConfirmation(false)} title="ออกจากการฝึก?">
-        <div className="dialog-body page-stack"><p>{standaloneAED ? 'โหมดทบทวนไม่บันทึกคะแนน เมื่อกลับเข้ามาจะเริ่มใหม่' : 'พักการฝึกไว้ก่อนได้ ขั้นตอนนี้จะยังไม่ถือว่าฝึกจบ'}</p><button className="primary-button" onClick={() => setExitConfirmation(false)}>ฝึกต่อ</button><button className="secondary-button" onClick={() => { setExitConfirmation(false); setStandaloneAED(false); setActiveTab('home'); }}>กลับหน้าแรก</button></div>
+        <div className="dialog-body page-stack"><p>{standaloneAED || drill ? 'โหมดทบทวนไม่บันทึกคะแนน เมื่อกลับเข้ามาจะเริ่มใหม่' : storageFailed ? 'บันทึกความคืบหน้าไม่ได้ กรุณาอย่ารีเฟรชหรือปิดแท็บนี้' : 'พักได้ในแท็บนี้ เวลาพักไม่นับรวม ถ้ารีเฟรชตอนฝึก CPR จะเริ่มจับจังหวะใหม่'}</p><button className="primary-button" onClick={() => setExitConfirmation(false)}>ฝึกต่อ</button><button className="secondary-button" onClick={() => { setExitConfirmation(false); setDrill(null); setPracticeScore(null); setStandaloneAED(false); setActiveTab('home'); }}>กลับหน้าแรก</button></div>
       </AppDialog>
       <AboutModal isOpen={isAboutOpen} onClose={() => setIsAboutOpen(false)} />
       <PlayerModal
@@ -370,6 +487,12 @@ export default function Home() {
         onClose={() => setIsPlayerOpen(false)}
         player={player}
         onPlayerChange={(nextPlayer) => {
+          if(nextPlayer?.id!==playerId && startTimeMs>0){
+            clearDraft();
+            setStartTimeMs(0);
+            setCurrentResult(null);
+            setMissionPhase("opening");
+          }
           setPlayer(nextPlayer);
         }}
       />

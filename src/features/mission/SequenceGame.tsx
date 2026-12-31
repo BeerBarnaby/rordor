@@ -1,4 +1,5 @@
 "use client";
+import {usePart} from "@/lib/missionDraft";
 
 import React, { useState, useCallback } from "react";
 import { INITIAL_SEQUENCE_CARDS } from "@/data/scenarios";
@@ -15,21 +16,24 @@ import {
 } from "lucide-react";
 
 interface SequenceGameProps {
+  practice?: boolean;
+  situation: string;
   onCompleteStep: (score: number, mistakes: string[]) => void;
 }
 
 export const SequenceGame: React.FC<SequenceGameProps> = ({
-  onCompleteStep,
+  onCompleteStep, situation, practice,
 }) => {
-  const [availableCards, setAvailableCards] = useState<SequenceCardItem[]>(() =>
+  const [availableCards, setAvailableCards] = usePart<SequenceCardItem[]>("availableCards",() =>
     [...INITIAL_SEQUENCE_CARDS].sort(() => Math.random() - 0.5),
   );
-  const [selectedCards, setSelectedCards] = useState<SequenceCardItem[]>([]);
-  const [isSubmitted, setIsSubmitted] = useState<boolean>(false);
-  const [feedbackList, setFeedbackList] = useState<
+  const [selectedCards, setSelectedCards] = usePart<SequenceCardItem[]>("selectedCards",[]);
+  const [isSubmitted, setIsSubmitted] = usePart<boolean>("isSubmitted",false);
+  const [feedbackList, setFeedbackList] = usePart<
     { isCorrect: boolean; text: string }[]
-  >([]);
-  const [score, setScore] = useState<number>(0);
+  >("feedbackList",[]);
+  const [hint,setHint] = useState("");
+  const [score, setScore] = usePart<number>("score",0);
   const targetStepCount = INITIAL_SEQUENCE_CARDS.filter(
     (card) => card.isCorrect,
   ).length;
@@ -54,17 +58,22 @@ export const SequenceGame: React.FC<SequenceGameProps> = ({
     setSelectedCards([]);
     setIsSubmitted(false);
     setFeedbackList([]);
-    setScore(0);
-  }, []);
+    setScore(0); setHint("");
+  }, [setAvailableCards,setSelectedCards,setIsSubmitted,setFeedbackList,setScore]);
 
   const handleSelectCard = (card: SequenceCardItem) => {
     if (isSubmitted || selectedCards.length >= targetStepCount) return;
+    if(practice && (!card.isCorrect || card.correctOrder!==selectedCards.length+1)){
+      setHint(card.isCorrect ? "ยังไม่ถึงขั้นนี้ ลองเลือกใหม่อีกครั้ง" : card.feedbackIfWrong || "ลองเลือกขั้นตอนอื่น");return;
+    }
+    setHint(practice ? card.feedbackIfCorrect || "เลือกขั้นตอนถัดไป" : "");
     setAvailableCards((prev) => prev.filter((c) => c.id !== card.id));
     setSelectedCards((prev) => [...prev, card]);
   };
 
   const handleDeselectCard = (card: SequenceCardItem) => {
     if (isSubmitted) return;
+    setHint("");
     setSelectedCards((prev) => prev.filter((c) => c.id !== card.id));
     setAvailableCards((prev) => [...prev, card]);
   };
@@ -132,16 +141,18 @@ export const SequenceGame: React.FC<SequenceGameProps> = ({
   return (
     <div className="page-stack training-screen sequence-training">
       <header>
-        <h1 className="page-title">เรียงลำดับการช่วยเหลือ</h1>
-        <p className="mt-2">เพื่อนล้มลง คุณควรทำอะไรตามลำดับ?</p>
-        <p className="caption mt-2">เรียงตาม 7 ขั้นตอนการฝึก รด. แล้วตรวจคำตอบ</p>
+        <h1 className="page-title">{situation}</h1>
+        {!practice && <p className="caption">ช่วงที่ 4 จาก 4 · เรียงตามบทเรียน รด. หลังฝึกสถานการณ์</p>}
+        <p className="mt-2">{isSubmitted ? "ทบทวนผลด้านล่าง" : selectedCards.length===targetStepCount ? "พร้อมตรวจลำดับแล้ว" : selectedCards.length ? "ต่อไปคุณจะทำอะไร?" : "คุณจะทำอะไรเป็นอย่างแรก?"}</p>
+        <p className="caption mt-2">เลือก {targetStepCount} จาก {INITIAL_SEQUENCE_CARDS.length} ข้อ ตามลำดับการฝึก รด.</p>
       </header>
+      {practice && <p className="notice" role="status">{hint || "ฝึกแบบมีคำใบ้ เลือกทีละขั้นโดยไม่เก็บคะแนน"}</p>}
       <div className="sequence-grid">
-        <details className="sequence-selection" open={!isSubmitted}>
-          <summary aria-live="polite">ลำดับที่เลือก {selectedCards.length}/{targetStepCount}</summary>
+        <details className="sequence-selection" key={isSubmitted ? "done" : selectedCards.length === targetStepCount ? "review" : "pick"} open={!isSubmitted && selectedCards.length === targetStepCount}>
+          <summary aria-live="polite">{practice || isSubmitted ? "ดูลำดับ" : "ดูและแก้ลำดับ"} {selectedCards.length}/{targetStepCount}</summary>
           <section>
           <div className="flex items-center justify-between gap-3 mb-3">
-            <p className="caption">{isSubmitted ? 'ตรวจแล้ว ดูผลแต่ละข้อด้านล่าง' : 'ใช้ปุ่มขึ้น ลง หรือนำออก เพื่อแก้ลำดับ'}</p>
+            <p className="caption">{isSubmitted ? 'ตรวจแล้ว ดูผลแต่ละข้อด้านล่าง' : practice ? 'เริ่มใหม่ได้หากต้องการทบทวนอีกครั้ง' : 'ใช้ปุ่มขึ้น ลง หรือนำออก เพื่อแก้ลำดับ'}</p>
             {selectedCards.length > 0 && !isSubmitted && (
               <button className="text-button" onClick={resetGame}>
                 ล้าง
@@ -177,7 +188,7 @@ export const SequenceGame: React.FC<SequenceGameProps> = ({
                         />
                       ))}
                   </div>
-                  {!isSubmitted && (
+                  {!isSubmitted && !practice && (
                     <div className="sequence-controls">
                       <button
                         className="icon-button"
@@ -212,9 +223,9 @@ export const SequenceGame: React.FC<SequenceGameProps> = ({
         </details>
         {!isSubmitted && (
           <section>
-            <h2 className="section-title">ขั้นตอนที่เลือกได้</h2>
+            <h2 className="section-title">{selectedCards.length < targetStepCount ? `เลือกข้อที่ ${selectedCards.length+1}` : "เลือกครบแล้ว"}</h2>
             <div className="sequence-list">
-              {availableCards.map((card) => (
+              {selectedCards.length < targetStepCount && availableCards.map((card) => (
                 <button
                   key={card.id}
                   className="answer-option"
@@ -274,7 +285,7 @@ export const SequenceGame: React.FC<SequenceGameProps> = ({
               ลองอีกครั้ง
             </button>
             <button className="primary-button" onClick={handleProceed}>
-              ไปแจ้งเหตุ 1669
+              {practice ? "ดูผลการทบทวน" : "ดูผลภารกิจ"}
               <ArrowRight size={20} />
             </button>
           </div>

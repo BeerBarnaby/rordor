@@ -5,12 +5,14 @@ import { INITIAL_SEQUENCE_CARDS } from "@/data/scenarios";
 import { nextPracticeFor } from '@/lib/trainingReview';
 export function AfterActionReview({
   result,
+  sceneNotes,
   onRetryMission,
   onGoHome,
   onLearn,
   syncMessage = '', pendingCount = 0, onRetrySync,
 }: {
   result: MissionResult;
+  sceneNotes?: string[];
   onRetryMission: () => void;
   onGoHome: () => void;
   onLearn: (topic?: string) => void;
@@ -49,18 +51,12 @@ export function AfterActionReview({
   return (
     <div className="page-stack results-screen">
       <header>
-        <p className="protocol-code">สรุปหลังฝึก</p>
+        <p className="protocol-code">สมุดฝึก · สรุปภารกิจ</p>
         <h1 className="page-title">ผลการฝึก</h1>
         <p className="caption mt-2">
           {result.scenarioTitle} · {result.completedAt}
         </p>
       </header>
-      <section className="review-next" aria-labelledby="review-next-title">
-        <p className="protocol-code">{nextPractice.needsReview ? 'ฝึกต่อเรื่องนี้ก่อน' : 'ทบทวนต่อได้'}</p>
-        <h2 id="review-next-title" className="section-title">{nextPractice.title}</h2>
-        <p>{nextPractice.needsReview ? nextPractice.instruction : 'ทำแบบฝึกได้ตามเป้าหมายรอบนี้ ทบทวนต่อและฝึกภาคปฏิบัติกับครูฝึกอย่างสม่ำเสมอ'}</p>
-        <button className="primary-button" onClick={() => onLearn(nextPractice.topic)}><BookOpen size={20} aria-hidden="true" />ทบทวน{nextPractice.title}</button>
-      </section>
       <div className="review-score-overview">
         <section>
           <p className="caption">{result.scoringVersion ? 'คะแนนแบบฝึก 3 ส่วน' : 'คะแนนเดิม (สูตรก่อนปรับปรุง)'}</p>
@@ -69,13 +65,24 @@ export function AfterActionReview({
             <span className="caption ml-2">/ 100</span>
           </p>
           <p className="caption mt-4">
-            ใช้เวลา {Math.floor(result.totalTimeSeconds / 60)} นาที{" "}
-            {result.totalTimeSeconds % 60} วินาที
+            ใช้เวลา {result.totalTimeSeconds >= 60 && Math.floor(result.totalTimeSeconds / 60)+" นาที "}{result.totalTimeSeconds % 60} วินาที
           </p>
         </section>
       </div>
+      {sceneNotes && <aside className="incident-notes">
+        <h2 className="section-title">การตัดสินใจในฉาก</h2>
+        {sceneNotes.length ? <><p>จุดที่ได้ลองใหม่ · ไม่นับรวมในคะแนน</p><ul>{sceneNotes.map(line=><li key={line}>{line}</li>)}</ul></> :
+          <p>คุณผ่านทั้ง 4 จุดโดยไม่ต้องลองใหม่</p>}
+      </aside>}
+      <section className="review-next" aria-labelledby="review-next-title">
+        <p className="protocol-code">{nextPractice.needsReview ? 'ฝึกต่อเรื่องนี้ก่อน' : 'ทบทวนต่อได้'}</p>
+        <h2 id="review-next-title" className="section-title">{nextPractice.title}</h2>
+        <p>{nextPractice.needsReview ? nextPractice.instruction : 'ทำแบบฝึกได้ตามเป้าหมายรอบนี้ ทบทวนต่อและฝึกภาคปฏิบัติกับครูฝึกอย่างสม่ำเสมอ'}</p>
+        <button className="primary-button" onClick={() => onLearn(nextPractice.topic)}><BookOpen size={20} aria-hidden="true" />ทบทวน · {nextPractice.title}</button>
+      </section>
+
       <section className="skill-breakdown section-rule" aria-labelledby="skill-breakdown-title">
-        <h2 id="skill-breakdown-title" className="section-title">ผลแยกตามทักษะ</h2>
+        <h2 id="skill-breakdown-title" className="section-title">ผลแยกตามทักษะ</h2><p className="caption">คะแนนจากสถานการณ์จำลอง ไม่ใช้รับรองทักษะภาคปฏิบัติ</p>
         {[
           ["ลำดับการช่วยเหลือ", result.skillScores.sequence, `เรียงถูก ${Math.round((result.skillScores.sequence * sequenceTotal) / 100)} จาก ${sequenceTotal} ตำแหน่ง`],
           ["แจ้งเหตุ 1669", result.callCompletenessScore, `คะแนนความครบถ้วนจาก 6 คำถาม`],

@@ -1,9 +1,9 @@
 "use client";
-import { ReactNode } from "react";
-import { House, BookOpen, ShieldCheck, Info, X, UserRound } from "lucide-react";
+import { ReactNode, useEffect, useRef } from "react";
+import { House, BookOpen, ShieldCheck, ChartNoAxesColumn, Info, X, UserRound } from "lucide-react";
 import { PromMark } from './PromMark';
 
-type Tab = "home" | "learn" | "mission" | "about";
+type Tab = "home" | "learn" | "mission" | "results" | "about";
 interface Props {
   children: ReactNode;
   activeTab: Tab;
@@ -39,7 +39,7 @@ export function AppHeader({
         <PromMark />
         <span className="brand-copy">
           <strong>{focusMode ? "โหมดฝึก" : "น้องพร้อม"}</strong>
-          {!focusMode && <small>ROTC TRAINING COMPANION</small>}
+          {!focusMode && <small>หน่วยฝึก นศท. มทบ. 37</small>}
         </span>
       </div>
       {focusMode ? (
@@ -81,7 +81,8 @@ export function BottomNavigation({
         [
           { id: "home", label: "หน้าแรก", icon: House },
           { id: "learn", label: "บทเรียน", icon: BookOpen },
-          { id: "mission", label: "ฝึกสถานการณ์", icon: ShieldCheck },
+          { id: "mission", label: "ภารกิจ", icon: ShieldCheck },
+          { id: "results", label: "ผลของฉัน", icon: ChartNoAxesColumn },
         ] as const
       ).map(({ id, label, icon: Icon }) => (
         <button
@@ -108,8 +109,13 @@ export function MobileContainer({
   onExitTraining,
   trainingTone = "standard",
 }: Props) {
+  const shell=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    const theme=new URLSearchParams(window.location.search).get("theme");
+    if(shell.current && (theme==="adventure"||theme==="tactical"))shell.current.dataset.theme=theme;
+  },[]);
   return (
-    <div className="app-shell" data-training-tone={focusMode ? trainingTone : undefined}>
+    <div ref={shell} className="app-shell" data-training-tone={focusMode ? trainingTone : undefined}>
       <a className="skip-link" href="#main-content">
         ข้ามไปเนื้อหา
       </a>

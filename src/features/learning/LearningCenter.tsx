@@ -43,11 +43,12 @@ const modules = [
   },
 ];
 export function LearningCenter({
-  onStartMission,
+  onStartMission, onDrill,
   onPracticeAED,
   progress,
   initialTopic = null,
 }: {
+  onDrill: (id: "assessment"|"call1669"|"cpr")=>void;
   onStartMission: () => void;
   onPracticeAED: () => void;
   progress: UserProgress;
@@ -68,6 +69,7 @@ export function LearningCenter({
   );
   function openModule(id: string | null) {
     setSelected(id);
+    document.getElementById("main-content")?.focus({preventScroll:true});
     window.scrollTo({ top: 0, behavior: "instant" });
   }
   function completeModule() {
@@ -76,17 +78,17 @@ export function LearningCenter({
     openModule(null);
   }
   return (
-    <div className="page-stack learning-screen">
+    <div key={selected ?? "overview"} className="page-stack learning-screen">
       <header>
         <p className="protocol-code">
-          {selected === 'aed' ? 'บทเรียนเสริม · สำหรับผู้สนใจ' : topic ? `บทเรียนหลัก ${activeModuleIndex + 1} จาก 3` : "บทเรียนภาคสนาม"}
+          {selected === 'aed' ? 'บทเรียนเสริม · สำหรับผู้สนใจ' : topic ? `บทเรียนหลัก ${activeModuleIndex + 1} จาก 3` : "คู่มือภาคสนาม"}
         </p>
         <h1 className="page-title">
           {activeModule?.title || "บทเรียน"}
         </h1>
         {!topic && (
           <p className="lead mt-3">
-            เลือกเรียนได้ตามต้องการ ไม่ต้องเรียงลำดับ
+            เลือกบทที่อยากทบทวนได้เลย
           </p>
         )}
       </header>
@@ -115,9 +117,7 @@ export function LearningCenter({
             })}
           </div>
           <section className="section-rule" aria-label="บทเรียนเสริม">
-            <h2 className="section-title">บทเรียนเสริม: การใช้ AED</h2>
-            <p className="caption mb-3">เรียนรู้การเปิดเครื่อง ติดแผ่น และทำตามคำสั่งของเครื่อง</p>
-            <button className="learning-module lesson-card" data-module="aed" onClick={() => openModule('aed')}><span className="lesson-cover"><Image src={modules[3].cover} alt="" width={1536} height={1024} sizes="110px" /></span><span className="lesson-card-copy"><span className="module-number">เลือกเรียนเพิ่มเติม</span><strong>การใช้ AED</strong><span className="caption">เปิดเครื่อง ติดแผ่น และทำตามคำสั่งของเครื่อง</span><span className="module-open" aria-hidden="true"><ArrowRight size={18} /></span></span></button>
+            <button className="learning-module lesson-card" data-module="aed" onClick={() => openModule('aed')}><span className="lesson-cover"><Image src={modules[3].cover} alt="" width={1536} height={1024} sizes="110px" /></span><span className="lesson-card-copy"><span className="module-number">{progress.completedTopicIds.includes("aed") ? "บทเสริม · เรียนแล้ว" : "บทเสริม"}</span><strong>การใช้ AED</strong><span className="caption">เปิดเครื่อง ติดแผ่น และทำตามคำสั่งของเครื่อง</span><span className="module-open" aria-hidden="true"><ArrowRight size={18} /></span></span></button>
           </section>
           <aside className="notice">
             ต้องฝึกภาคปฏิบัติกับครูฝึกควบคู่กัน
@@ -132,7 +132,8 @@ export function LearningCenter({
           >
             <section className="lesson-intro">
               <Image src={activeModule!.cover} alt="" width={1536} height={1024} sizes="(min-width: 768px) 240px, 160px" />
-              <div><p>{topic.description}</p></div>
+              <div><p>{topic.description}</p>
+              {selected!=="aed" && <button className="secondary-button mt-3" onClick={()=>onDrill(selected==="call1669"||selected==="cpr"?selected:"assessment")}>ลองฝึกบทนี้ <ArrowRight size={18}/></button>}</div>
             </section>
             <section>
               <h2 className="section-title">ขั้นตอนสำคัญ</h2>
@@ -229,7 +230,7 @@ export function LearningCenter({
                 <p className="caption">
                   {activeModuleIndex === modules.length - 1
                     ? "เรียนจบบทนี้แล้วกลับไปเลือกบทอื่นได้"
-                    : "เลือกเรียนบทอื่นต่อได้ทุกลำดับ"}
+                    : "บันทึกแล้วกลับไปเลือกบทถัดไป"}
                 </p>
               </div>
               <button className="primary-button" onClick={completeModule}>
@@ -241,7 +242,7 @@ export function LearningCenter({
         </>
       )}
       <div className="section-rule">
-        <button className="primary-button" onClick={onStartMission}>
+        <button className={topic ? "secondary-button" : "primary-button"} onClick={onStartMission}>
           เริ่มฝึกสถานการณ์
           <ArrowRight size={20} />
         </button>

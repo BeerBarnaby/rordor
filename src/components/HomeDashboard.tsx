@@ -1,6 +1,8 @@
 "use client";
+import {isSupabaseConfigured} from "@/lib/supabase/client";
 
 import { ArrowRight, Check, ChevronRight, Trophy } from "lucide-react";
+import { FieldScene } from "./FieldScene";
 import Image from 'next/image';
 import { LeaderboardEntry, PlayerProfile, UserProgress } from "@/types";
 import { getGameProgress, getLevelProgress } from "@/lib/gameProgress";
@@ -43,12 +45,14 @@ export function TrainingSteps({ current = -1 }: { current?: number }) {
 
 interface Props {
   progress: UserProgress;
-  onLearn: () => void;
+  results: boolean;
+  onLearn: (topic: string) => void;
   onStart: () => void;
   currentStep?: number;
   leaderboard: LeaderboardEntry[];
   player: PlayerProfile | null;
   onOpenPlayer: () => void;
+  onAbout?: () => void;
   leaderboardLoading: boolean;
   leaderboardError: string;
   onReloadLeaderboard: () => void;
@@ -59,136 +63,135 @@ interface Props {
 
 export function HomeDashboard({
   progress,
+  results,
   onLearn,
   onStart,
   currentStep,
   leaderboard,
   player,
-  onOpenPlayer,
+  onOpenPlayer, onAbout,
   leaderboardLoading, leaderboardError, onReloadLeaderboard,
   syncMessage, pendingCount, onRetrySync,
 }: Props) {
   const continuing = currentStep !== undefined;
   const currentLabel = continuing
-    ? steps[Math.min(currentStep, steps.length - 1)].title
+    ? ["ประเมินเหตุ", "แจ้งเหตุ 1669", "ฝึกจังหวะ CPR", "ทบทวนลำดับ"][currentStep]
     : null;
   const localGame = getGameProgress(progress);
   const game = player?.xp == null ? localGame : getLevelProgress(player.xp, localGame.completedTopicCount);
-  const hasProgress = progress.missionAttemptsCount > 0 || localGame.completedTopicCount > 0 || (player?.xp ?? 0) > 0;
 
-  return (
-    <div className="home-screen">
-      <div className="home-top-grid">
-        <section className="home-hero">
-          <h1 className="display-title">
-            <span className="hero-title-line">เจอคนหมดสติ</span>
-            <span className="hero-title-line">ต้องทำอย่างไร?</span>
-          </h1>
-          <p className="lead">
-            ฝึกประเมินเหตุ แจ้ง 1669 และฝึกจังหวะ CPR
-          </p>
-          <p className="mission-meta">3 ขั้น · ประมาณ 5 นาที</p>
-          <div className="hero-actions">
-            <button className="primary-button" onClick={onStart}>
-              {continuing
-                ? `ทำต่อ: ${currentLabel}`
-                : progress.missionAttemptsCount
-                  ? "เริ่มฝึกอีกครั้ง"
-                  : "เริ่มฝึก"}
-              <ArrowRight size={20} aria-hidden="true" />
-            </button>
-            <button className="secondary-button" onClick={onLearn}>
-              บทเรียน
-              <ChevronRight size={18} aria-hidden="true" />
-            </button>
-          </div>
-          {continuing && (
-            <p className="caption mt-3">
-              บันทึกไว้ที่ขั้น {currentStep + 1} จาก 3
-            </p>
-          )}
-          <div className="home-companion">
-            <Image src="/images/training/prom-companion-home-v1.png" width={1024} height={1536} sizes="(min-width: 640px) 160px, 110px" alt="น้องพร้อม ตัวละครนักศึกษาวิชาทหาร ยิ้มต้อนรับพร้อมสมุดฝึก" />
-            <p><strong>น้องพร้อมจะพาฝึกทีละขั้น</strong><span>{player ? 'ผลการฝึกจะบันทึกในโปรไฟล์นี้' : 'เริ่มได้เลย ไม่ต้องเข้าสู่ระบบ'}</span></p>
-          </div>
-        </section>
 
-        <section className="training-plan" aria-labelledby="training-plan-title">
-          <h2 id="training-plan-title" className="section-title">
-            บทเรียน
-          </h2>
-          <ol className="training-rail">
-            {steps.map((step, index) => (
-              <li key={step.title}>
-                <span className="rail-number">0{index + 1}</span>
-                <button className="text-button" onClick={onLearn} aria-label={`ดูบทเรียน: ${step.title}`}>
-                  <strong>{step.title}</strong>
-                  <ChevronRight size={18} aria-hidden="true" />
-                </button>
-              </li>
-            ))}
-          </ol>
-          <button className="text-button" onClick={onLearn}>การใช้ AED · บทเสริม <ChevronRight size={18} aria-hidden="true" /></button>
-        </section>
+  const lessons = [
+    ["assessment","ประเมินสถานการณ์","lesson-assessment"],
+    ["call1669","แจ้งเหตุ 1669","lesson-call1669"],
+    ["cpr","การทำ CPR เบื้องต้น","lesson-cpr"],
+    ["aed","ใช้เครื่อง AED","prom-aed-clear"],
+  ] as const;
+  const readCount = lessons.filter(([id])=>progress.completedTopicIds.includes(id)).length;
+  const records = progress.history.filter(item => (item.playerId ?? null) === (player?.id ?? null));
+  const last = records[0];
+  const hasProgress = Boolean(last || player?.xp || pendingCount || syncMessage);
+  const previous=last?.scoringVersion ? records.find(entry=>entry.id!==last.id && entry.scoringVersion===last.scoringVersion && entry.playerId===last.playerId) : undefined;
+  const delta=previous && last ? last.overallScore-previous.overallScore : null;
+  const review = last?.scoringVersion ? [
+    {score:last.skillScores.sequence, item:lessons[0]},
+    {score:last.callCompletenessScore, item:lessons[1]},
+    {score:last.cprRhythmScore, item:lessons[2]},
+  ].sort((a,b)=>a.score-b.score)[0] : null;
+  if (!results) return <div className="field-home">
+    <section className="field-hero">
+      <FieldScene />
+      <div className="field-copy">
+        <h1>{continuing ? <>พร้อมฝึกต่อ<br/>กันไหม?</> : <>เพื่อนล้มลงตรงหน้า<br/>คุณจะทำอย่างไร?</>}</h1>
+        <p>{continuing ? 'พักไว้ช่วงที่ '+(Number(currentStep)+1)+' จาก 4' : <>ลองประเมินเหตุ แจ้ง 1669 <span className="keep-phrase">และฝึกจังหวะ CPR</span></>}</p>
+        <button className="primary-button" onClick={onStart}>{continuing ? 'ฝึกต่อ · '+currentLabel : last ? 'ฝึกอีกครั้ง' : 'เริ่มภารกิจ'} <ArrowRight size={20}/></button>
+        {player && <small>ใช้โปรไฟล์ {player.displayName}</small>}
       </div>
-
-      <section className="home-result" aria-labelledby="latest-result-title">
-        {progress.lastMissionResult ? (
-          <>
-            <div>
-              <p className="protocol-code">ผลล่าสุด</p>
-              <h2 id="latest-result-title" className="section-title">
-                {progress.lastMissionResult.scenarioTitle}
-              </h2>
-              <p className="caption">{progress.lastMissionResult.completedAt}</p>
-              <p className="home-result-score mt-4">
-                <span className="score-number">
-                  {progress.lastMissionResult.overallScore}
-                </span>
-                <span className="caption">/ 100 คะแนน</span>
-              </p>
-              <p className="caption">{progress.lastMissionResult.scoringVersion ? 'เฉลี่ย 3 แบบฝึก · บันทึกในเครื่อง' : 'ผลจากสูตรเดิม'}</p>
-            </div>
-            <dl className="metric-list">
-              <div>
-                <dt>จังหวะกดในช่วงเป้าหมาย</dt>
-                <dd>{progress.lastMissionResult.cprRhythmScore}%</dd>
-              </div>
-              <div>
-                <dt>คะแนนดีที่สุด ({progress.lastMissionResult.scoringVersion ? 'สูตรใหม่' : 'สูตรเดิม'})</dt>
-                <dd>{progress.lastMissionResult.scoringVersion ? progress.measuredBestOverallScore ?? progress.lastMissionResult.overallScore : progress.bestOverallScore}</dd>
-              </div>
-              <div>
-                <dt>ฝึกแล้ว</dt>
-                <dd>{progress.missionAttemptsCount} ครั้ง</dd>
-              </div>
-            </dl>
-          </>
-        ) : (
-          <div>
-            <p className="protocol-code">ผลการฝึก</p>
-            <h2 id="latest-result-title" className="section-title">
-              ยังไม่มีผลการฝึก
-            </h2>
-            <p className="caption">
-              ใช้เวลาประมาณ 5 นาที แล้วระบบจะสรุปสิ่งที่ทำได้ดีและจุดที่ควรทบทวน
-            </p>
+    </section>
+    {review && <button className="field-review" onClick={()=>onLearn(review.item[0])}>จากผลครั้งล่าสุด ลองทบทวนบทเรียน · {review.item[1]} ({review.score}/100) <ChevronRight/></button>}
+    <div className="field-heading"><h2>คู่มือภาคสนาม</h2><div className="read-summary">
+        <span>เรียนแล้ว {readCount} / {lessons.length}</span>
+        <div className="read-meter" aria-hidden="true">{lessons.map(([id])=>
+          <i key={id} data-read={progress.completedTopicIds.includes(id)}/>
+        )}</div>
+      </div></div>
+    <div className="field-lessons">{lessons.map(([id,title,cover],i)=>
+      <button key={id} onClick={()=>onLearn(id)}>
+        <Image src={'/images/training/'+cover+'-v1.png'} width={240} height={150} alt=""/>
+        <span><small>{i===3?'บทเสริม':'บทที่ 0'+(i+1)}{progress.completedTopicIds.includes(id) && <span className="read-mark"><Check size={14} aria-hidden/> เรียนแล้ว</span>}</small><strong>{title}</strong></span><ChevronRight size={18} aria-hidden/>
+      </button>)}</div>
+    {onAbout && <footer className="field-footer">
+      <span>หน่วยฝึก นศท. มทบ. 37</span>
+      <button type="button" onClick={onAbout}>เกี่ยวกับโครงการ <ChevronRight size={16} aria-hidden/></button>
+    </footer>}
+  </div>;
+  const comparable = records.filter(item=>item.scoringVersion===last?.scoringVersion);
+  const best = Math.max(0,...comparable.map(item=>item.overallScore));
+  return (
+    <div className="training-journal">
+      <h1>ผลของฉัน</h1>
+      {!last ? <section className="journal-start">
+        <div className="journal-art" aria-hidden="true">
+          <svg viewBox="0 0 240 148" fill="none">
+            <circle cx="118" cy="82" r="65" fill="#e7efdf"/>
+            <path d="M9 103Q13 61 77 79T211 55" stroke="#73917b" strokeWidth="2" strokeDasharray="3 6" strokeLinecap="round"/>
+            <circle cx="10" cy="101" r="5" fill="#fff" stroke="#51705a" strokeWidth="3"/>
+            <path d="M212 56s-12-11-12-19a12 12 0 1 1 24 0c0 8-12 19-12 19" fill="#b83b29"/>
+            <circle cx="212" cy="37" r="4" fill="white"/>
+            <path d="M48 27l3 10 10 3-10 3-3 10-3-10-10-3 10-3zM184 99l2 7 7 2-7 2-2 7-2-7-7-2 7-2z" fill="#dfa438"/>
+            <ellipse cx="118" cy="143" rx="49" ry="4" fill="#c9d6c3"/>
+          </svg>
+          <Image src="/images/training/prom-companion-home-v1.png" width={128} height={192} alt="" />
+        </div>
+        <div>
+          <h2>{continuing ? "ยังฝึกไม่จบ" : player?.xp ? "ยังไม่มีผลในเครื่องนี้" : "ยังไม่มีผลการฝึก"}</h2>
+          <p>{continuing ? "พักไว้ที่ช่วง "+(Number(currentStep)+1)+" จาก 4 · "+currentLabel : "เมื่อจบภารกิจ คุณจะเห็นคะแนนแต่ละทักษะและจุดที่ควรฝึกซ้ำที่นี่"}</p>
+          <button className="primary-button" onClick={onStart}>{continuing ? "กลับไปฝึกต่อ" : player?.xp ? "เริ่มภารกิจ" : "เริ่มภารกิจแรก"}<ArrowRight size={19} aria-hidden/></button>
+          <small>{continuing ? "ฝึกครบแล้วจะเห็นผลที่นี่" : "ใช้เวลาประมาณ 5 นาที"}{!player && " · ไม่ต้องเข้าสู่ระบบ"}</small>
+        </div>
+      </section> : <>
+        <section className="journal-latest">
+          <div><span>ครั้งล่าสุด · {last.completedAt}</span>
+            <h2>{last.scenarioTitle}</h2>
+            <p>{last.scoringVersion ? "คะแนนรวม 3 ทักษะ" : "คะแนนตามเกณฑ์เดิม"}</p>
           </div>
-        )}
-      </section>
-
-      {!hasProgress ? (
-        <section className="game-empty-state" aria-labelledby="game-hub-title">
-          <div><p className="protocol-code">ความคืบหน้า</p><h2 id="game-hub-title" className="section-title">Level 1 · 0 XP</h2><p className="caption">ฝึกภารกิจแรกแล้วคะแนนและอันดับจะปรากฏตรงนี้</p></div>
-          <button className="text-button" onClick={onOpenPlayer}>โปรไฟล์ผู้เล่น (ไม่บังคับ)<ChevronRight size={18} /></button>
+          <div className="journal-total"><strong>{last.overallScore}</strong> / 100</div>
+          {previous && last && <details className="skill-change">
+            <summary>เปรียบเทียบทีละทักษะ</summary>
+            <p className="caption">ครั้งก่อน → ครั้งนี้ · เต็ม 100 คะแนน</p>
+            <p>แจ้งเหตุ 1669 <b>{previous.callCompletenessScore} → {last.callCompletenessScore}</b></p>
+            <p>จังหวะ CPR <b>{previous.cprRhythmScore} → {last.cprRhythmScore}</b></p>
+            <p>เรียงลำดับ <b>{previous.skillScores?.sequence ?? "–"} → {last.skillScores?.sequence ?? "–"}</b></p>
+          </details>}
+          {delta!==null && <p>{delta===0?"เท่าครั้งก่อน":(delta>0?"เพิ่มขึ้น ":"ลดลง ")+Math.abs(delta)+" คะแนนจากครั้งก่อน"}</p>}
         </section>
-      ) : <section className="game-hub" aria-labelledby="game-hub-title">
+        <section className="journal-skills">
+          <h2>ผลแยกตามทักษะ</h2>
+          {[last.skillScores.sequence,last.callCompletenessScore,last.cprRhythmScore].map((score,i)=>
+            <div key={i}><div><span>{steps[i].title}</span><strong>{typeof score==="number"?score+"%":"ไม่มีข้อมูล"}</strong></div>
+              <div className="journal-track" aria-hidden><span style={{width:Math.min(100,Math.max(0,Number(score)||0))+"%"}} /></div>
+            </div>)}
+          {review && <button className="text-button" onClick={()=>onLearn(review.item[0])}>ทบทวนบทเรียน · {review.item[1]} <ChevronRight size={18}/></button>}
+          <button className="primary-button" onClick={onStart}>{continuing?"กลับไปฝึกต่อ":"ฝึกอีกครั้ง"}<ArrowRight size={19}/></button>
+        </section>
+        <section className="journal-history">
+          <h2>ประวัติในเครื่องนี้</h2>
+          <p>สูงสุด {best}/100 จาก {comparable.length} ครั้งที่ใช้เกณฑ์เดียวกัน</p>
+          {records.map((entry,index)=>
+            <details key={entry.id}><summary>{entry.completedAt} · {entry.overallScore}/100 {index===0?"· ล่าสุด":""}</summary>
+              <p>{entry.scenarioTitle} {!entry.scoringVersion && "(เกณฑ์เดิม)"}</p>
+              <p>ลำดับ {entry.skillScores.sequence ?? "–"} · แจ้งเหตุ {entry.callCompletenessScore ?? "–"} · จังหวะ {entry.cprRhythmScore ?? "–"}</p>
+            </details>)}
+        </section>
+      </>}
+      {!last && !hasProgress && localGame.completedTopicCount>0 && <p className="journal-read">เรียนแล้ว {localGame.completedTopicCount} จาก 4 บท</p>}
+      {hasProgress && <section className="game-hub" aria-labelledby="game-hub-title">
         <div className="game-progress-card">
           <div className="game-heading">
             <div>
               <p className="protocol-code">ความคืบหน้า</p>
               <h2 id="game-hub-title" className="section-title !mb-1">
-                Level {game.level}
+                ระดับ {game.level}
               </h2>
             </div>
           </div>
@@ -205,7 +208,7 @@ export function HomeDashboard({
           <p className="content-meta mt-2">
             {game.level === 10
               ? "ถึงเลเวลสูงสุดแล้ว"
-              : `${game.xpInLevel} / ${game.xpForNextLevel} XP ไปยัง Level ${game.level + 1}`}
+              : `${game.xpInLevel} / ${game.xpForNextLevel} XP ไปยังระดับ ${game.level + 1}`}
           </p>
           <p className="content-meta mt-1">ฝึกจบรับ 250 XP พร้อมโบนัสจากคะแนนดีที่สุด</p>
           <details className="reference-details"><summary>ระบบ XP</summary><p className="content-meta">รับ 250 XP เมื่อจบภารกิจหลัก โบนัสคิดจากคะแนนดีที่สุด ไม่ได้ให้ซ้ำทุกครั้ง {player ? 'บันทึก XP ออนไลน์ในโปรไฟล์นี้' : 'บันทึก XP ในเครื่องนี้'} ระดับและ XP ไม่ใช่การรับรองทักษะภาคปฏิบัติ</p></details>
@@ -214,7 +217,7 @@ export function HomeDashboard({
           <p className="caption mt-2">เรียนแล้ว {localGame.completedTopicCount} จาก 4 บท</p>
         </div>
 
-        <div className="leaderboard-card">
+        {isSupabaseConfigured() ? <div className="leaderboard-card">
           <div className="game-heading">
             <div>
               <h2 className="section-title !mb-1">อันดับผู้ฝึก</h2>
@@ -241,11 +244,11 @@ export function HomeDashboard({
             </p>
           )}
           <button className="text-button" onClick={onOpenPlayer}>
-            {player ? `โปรไฟล์ของ ${player.displayName}` : "โปรไฟล์ผู้เล่น (ไม่บังคับ)"}
+            {player ? `โปรไฟล์ของ ${player.displayName}` : "เข้าสู่ระบบหรือสร้างโปรไฟล์"}
             <ChevronRight size={18} />
           </button>
           <details className="reference-details"><summary>วิธีคิดคะแนนและจัดอันดับ</summary><p className="content-meta mt-2">คะแนนคือค่าเฉลี่ยจากลำดับช่วยเหลือ การแจ้งเหตุ และจังหวะ CPR ใช้คะแนนที่ดีที่สุดในการจัดอันดับ หากเท่ากัน ดูคะแนนจังหวะ แล้วดูจำนวนครั้งที่ฝึก</p><p className="content-meta mt-2">ไม่รวมคะแนนสูตรเดิม และไม่ใช่ผลประเมินภาคปฏิบัติ</p></details>
-        </div>
+        </div> : <p className="caption">ผลฝึกเก็บในเบราว์เซอร์นี้เท่านั้น เวอร์ชันนี้ยังไม่เชื่อมอันดับออนไลน์</p>}
       </section>}
 
     </div>

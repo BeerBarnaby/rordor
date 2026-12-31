@@ -216,7 +216,7 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
 
 .app-main { min-width: 0; padding: var(--space-6) var(--space-5) calc(104px + env(safe-area-inset-bottom)); }
 .app-shell[data-training-tone] .app-main { padding: 16px 20px max(20px, env(safe-area-inset-bottom)); }
-.app-main > * { animation: page-enter 520ms cubic-bezier(0.2, 0.75, 0.25, 1) both; }
+.app-main > * { animation: page-enter 230ms cubic-bezier(0.2, 0.75, 0.25, 1) both; }
 
 .bottom-nav {
   position: fixed;
@@ -253,7 +253,7 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
 .nav-item[aria-current="page"] { color: var(--color-signal); font-weight: 800; border-radius: 11px; background: var(--color-signal-soft); }
 .nav-item[aria-current="page"]::before { display: none; }
 .nav-item svg { width: 23px; height: 23px; stroke-width: 1.75; }
-.nav-item[aria-current="page"] svg { animation: nav-pop 360ms cubic-bezier(0.2, 0.9, 0.3, 1.25); }
+.nav-item[aria-current="page"] svg { animation: nav-pop 220ms cubic-bezier(0.2, 0.9, 0.3, 1.25); }
 
 .page-stack { display: flex; flex-direction: column; gap: var(--space-8); }
 .training-screen, .learning-screen { width: 100%; max-width: 760px; margin: 0 auto; }
@@ -1100,7 +1100,7 @@ button:disabled { cursor: not-allowed; opacity: 0.55; }
 .player-stats dd { margin: 3px 0 0; font-size: 20px; line-height: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .auth-mode { display: grid; grid-template-columns: repeat(2, 1fr); padding: 4px; border-radius: 11px; background: var(--color-panel); }
 .auth-mode button { min-height: 44px; padding: 8px 10px; border-radius: 8px; color: var(--color-ink-muted); font-size: 14px; font-weight: 700; }
-.auth-mode button[aria-selected="true"] { color: var(--color-ink); background: var(--color-surface); box-shadow: 0 2px 8px rgb(25 25 31 / 0.08); }
+.auth-mode button[aria-pressed="true"] { color: var(--color-ink); background: var(--color-surface); box-shadow: 0 2px 8px rgb(25 25 31 / 0.08); }
 .player-form { display: grid; gap: var(--space-4); }
 .player-form label { display: grid; gap: 7px; font-size: 14px; line-height: 20px; font-weight: 700; }
 .player-form input, .player-form select {

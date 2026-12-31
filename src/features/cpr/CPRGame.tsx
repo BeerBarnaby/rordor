@@ -8,6 +8,7 @@ function subscribeVisibility(callback: () => void) { document.addEventListener('
 function visibleSnapshot() { return document.visibilityState !== 'hidden'; }
 
 interface CPRGameProps {
+  practice?: boolean;
   active?: boolean;
   targetCompressions?: number;
   onCompleteStep: (rhythmScore: number, averageBpm: number) => void;
@@ -15,9 +16,14 @@ interface CPRGameProps {
 
 export const CPRGame: React.FC<CPRGameProps> = ({
   targetCompressions = 30,
-  active = true,
+  active = true, practice,
   onCompleteStep,
 }) => {
+  const audio=useRef<AudioContext|null>(null);
+  const [haptics,setHaptics]=useState(false);
+  const [guide,setGuide]=useState(false);
+  const [audioError,setAudioError]=useState(false);
+  useEffect(()=>()=>{void audio.current?.close()},[]);
   const visible = useSyncExternalStore(subscribeVisibility, visibleSnapshot, () => true);
   const [compressions, setCompressions] = useState<number>(0);
   const [inTargetCount, setInTargetCount] = useState<number>(0);
@@ -35,6 +41,19 @@ export const CPRGame: React.FC<CPRGameProps> = ({
   const [mode, setMode] = useState<
     "ready" | "countdown" | "compressing" | "breath-choice" | "rescuing" | "finished"
   >("ready");
+  useEffect(()=>{
+    const ctx=audio.current;
+    if(!guide||!ctx||!active||!visible||mode!=="compressing")return;
+    const tick=()=>{
+      const osc=ctx.createOscillator(),gain=ctx.createGain();
+      gain.gain.setValueAtTime(0.07,ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.055);
+      osc.frequency.value=820;
+      osc.connect(gain).connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+.06)
+    };
+    tick();const timer=window.setInterval(tick,60000/110);
+    return ()=>window.clearInterval(timer);
+  },[guide,active,visible,mode]);
   const [countdown, setCountdown] = useState(3);
   const [rescueStep, setRescueStep] = useState<number>(0);
   const [totalSets] = useState(() => Math.floor(Math.random() * 3) + 2);
@@ -83,9 +102,9 @@ export const CPRGame: React.FC<CPRGameProps> = ({
     }
     if (mode !== "compressing" || !active || !visible) return;
 
-    if (typeof window !== "undefined" && "vibrate" in navigator) {
+    if (haptics && typeof window !== "undefined" && "vibrate" in navigator) {
       try {
-        navigator.vibrate(45);
+        navigator.vibrate(24);
       } catch {}
     }
 
@@ -187,13 +206,19 @@ export const CPRGame: React.FC<CPRGameProps> = ({
   return (
     <div className="page-stack training-screen cpr-training" data-mode={mode}>
       {showTrainingHeader && <header>
-        <div className="training-title-row"><h1 className="page-title">ฝึกจังหวะ CPR</h1><span>ขั้น 3/3</span></div>
-        {mode !== 'compressing' && <p className="caption mt-2">ฝึกด้วยการแตะหน้าจอ ไม่ใช่การวัดแรงกดหรือความลึกจริง</p>}
+        <div className="training-title-row"><h1 className="page-title">ฝึกจังหวะ CPR</h1><span>{practice?"ทบทวน":"ช่วง 3/4"}</span></div>
+        {mode !== 'compressing' && <p className="caption mt-2">ระบบวัดจังหวะการแตะเท่านั้น</p>}
       </header>}
+      {practice && (mode==="ready"||mode==="compressing") && <button className="secondary-button" aria-pressed={guide} onClick={async()=>{
+        if(guide){setGuide(false);return}
+        try{audio.current ??= new AudioContext();await audio.current.resume();setGuide(true);setAudioError(false)}catch{setAudioError(true)}
+      }}>{guide?"ปิดเสียงจังหวะ":"เปิดเสียงจังหวะ · 110 ครั้ง/นาที"}</button>}
+      {mode==="ready" && typeof navigator!=="undefined" && "vibrate" in navigator && <label className="tap-option"><input type="checkbox" checked={haptics} onChange={e=>setHaptics(e.target.checked)}/> สั่นเมื่อแตะฝึกจังหวะ</label>}
+      {audioError && <p role="status">เสียงไม่พร้อมใช้งาน ฝึกต่อได้ตามปกติ</p>}
       {mode === "ready" && (
         <section className="cpr-ready">
           <div>
-            <h2 className="section-title">สุ่มได้ {totalSets} เซ็ต</h2>
+            <h2 className="section-title">ฝึก {totalSets} เซ็ต</h2>
             <p>เป้าหมาย 100–120 ครั้ง/นาที</p>
             <p className="caption mt-2">
               เซ็ตละ {targetCompressions} ครั้ง · แตะ 1 ครั้งแทนการกดหน้าอก 1 ครั้ง
@@ -239,7 +264,7 @@ export const CPRGame: React.FC<CPRGameProps> = ({
             <span style={{ width: `${(compressions / targetCompressions) * 100}%` }} />
           </div>
           <button
-            className="cpr-tap"
+            className="cpr-tap" data-pulse={compressions%2}
             onPointerDown={(event) => {
               if (event.button === 0) {
                 event.preventDefault();
@@ -327,10 +352,10 @@ export const CPRGame: React.FC<CPRGameProps> = ({
             <Sparkles className="cpr-finish-spark cpr-finish-spark-right" aria-hidden="true" />
             <p className="protocol-code">ทำครบ {totalSets} เซ็ต</p>
             <h2 className="page-title">ภารกิจ CPR สำเร็จ</h2>
-            <p>คุณรักษาจังหวะจนจบการฝึกแล้ว พร้อมดูผลรวมของภารกิจนี้</p>
+            <p>{practice ? "แตะครบทุกเซ็ตแล้ว ดูผลการฝึกได้เลย" : "แตะครบทุกเซ็ตแล้ว ลองทบทวนลำดับตั้งแต่เริ่มจนจบ"}</p>
           </div>
           <button className="primary-button cpr-action-button" onClick={handleFinish} disabled={actionDelay > 0}>
-            {actionDelay > 0 ? `กำลังสรุปผล · ${actionDelay}` : "ดูผลการฝึกหลัก"}
+            {actionDelay > 0 ? `กำลังสรุปผล · ${actionDelay}` : practice ? "ดูผลการทบทวน" : "ทบทวนลำดับการช่วยเหลือ"}
             <ArrowRight size={20} />
           </button>
         </section>

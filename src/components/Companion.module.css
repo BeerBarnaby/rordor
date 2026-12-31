@@ -1,0 +1,43 @@
+.figure.figure.figure {
+  position:absolute;
+  inset:auto auto 4% 66%;
+  width:auto;
+  height:88%;
+  aspect-ratio:2/3;
+  z-index:2;
+  translate:-50% 0;
+  pointer-events:none;
+  filter:drop-shadow(1px 3px 2px #52331530);
+}
+@media(min-width:640px){.figure.figure.figure {left:76%}}
+.lids {opacity:0}
+@media(prefers-reduced-motion:no-preference) {
+  .breath {transform-origin:190px 304px;animation:inhale 4.4s ease-in-out infinite}
+  .eyes {transform-origin:195px 133px;animation:blink 5.7s infinite}
+  .lids {animation:closeEyes 5.7s infinite}
+  .arm {transform-origin:274px 272px;animation:wave 2.2s .45s ease-in-out}
+  .hand {transform-origin:317px 246px;animation:greet 2.2s .45s ease-in-out}
+  .figure[data-paused=true] * {animation-play-state:paused}
+}
+@keyframes inhale {
+  0%,100% {transform:translateY(0)}
+  44% {transform:translateY(-3px)}
+}
+@keyframes blink {
+  0%,34%,38%,92%,96%,100% {transform:scaleY(1);opacity:1}
+  35.6%,36.4%,93.6%,94.4% {transform:scaleY(.03);opacity:0}
+}
+@keyframes closeEyes {
+  0%,34%,38%,92%,96%,100% {opacity:0}
+  35.5%,36.5%,93.5%,94.5% {opacity:1}
+}
+@keyframes wave {
+  0%,100% {transform:rotate(0)}
+  25%,55% {transform:rotate(-44deg)}
+  40%,70% {transform:rotate(-32deg)}
+}
+@keyframes greet {
+  0%,100% {transform:rotate(0)}
+  28%,58% {transform:rotate(-16deg)}
+  43%,73% {transform:rotate(12deg)}
+}

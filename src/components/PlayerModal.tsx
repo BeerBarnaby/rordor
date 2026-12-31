@@ -79,7 +79,7 @@ export function PlayerModal({
     setSubmitting(true);
     await logoutPlayer();
     onPlayerChange(null);
-    setStatus("ออกจากโปรไฟล์บนเครื่องนี้แล้ว ยังเล่นแบบ Guest ได้ตามปกติ");
+    setStatus("ออกจากโปรไฟล์บนเครื่องนี้แล้ว ยังฝึกโดยไม่ลงชื่อเข้าใช้ได้");
     setSubmitting(false);
   }
 
@@ -104,7 +104,7 @@ export function PlayerModal({
             <dl className="player-stats">
               <div><dt>คะแนนดีที่สุด</dt><dd>{player.bestScore}</dd></div>
               <div><dt>จังหวะ CPR</dt><dd>{player.bestRhythmScore}%</dd></div>
-              <div><dt>ภารกิจสูตรใหม่</dt><dd>{player.measuredAttemptsCount ?? 0}</dd></div>
+              <div><dt>ภารกิจตามเกณฑ์ล่าสุด</dt><dd>{player.measuredAttemptsCount ?? 0}</dd></div>
             </dl>
             <p className="caption">{player.xp ?? 0} XP · รวมภารกิจเก่าและใหม่ {player.attemptsCount} ครั้ง · อันดับใช้ผลจากสูตรคะแนนล่าสุด</p>
             <p className="notice">
@@ -131,23 +131,21 @@ export function PlayerModal({
         ) : (
           <>
             <section>
-              <p className="protocol-code">เล่นก่อน สมัครทีหลังได้</p>
+              <p className="protocol-code">สมัครได้ตามต้องการ</p>
               <h3 className="page-title">เก็บคะแนนข้ามเครื่อง</h3>
               <p className="caption mt-2">
                 ใช้ชื่อเล่น เบอร์โทร และ PIN ที่ตั้งเอง ไม่มีอีเมลและไม่มี SMS
               </p>
             </section>
-            <div className="auth-mode" role="tablist" aria-label="เลือกรูปแบบโปรไฟล์">
+            <div className="auth-mode" role="group" aria-label="เลือกรูปแบบโปรไฟล์">
               <button
-                role="tab"
-                aria-selected={mode === "register"}
+                aria-pressed={mode === "register"}
                 onClick={() => { setMode("register"); setStatus(""); }}
               >
                 สร้างโปรไฟล์
               </button>
               <button
-                role="tab"
-                aria-selected={mode === "login"}
+                aria-pressed={mode === "login"}
                 onClick={() => { setMode("login"); setStatus(""); }}
               >
                 มีโปรไฟล์แล้ว
@@ -157,7 +155,7 @@ export function PlayerModal({
               <form className="player-form" onSubmit={handleSubmit}>
                 {mode === "register" && (
                   <label>
-                    <span>ชื่อที่แสดงบนลีดเดอร์บอร์ด</span>
+                    <span>ชื่อที่แสดงในตารางอันดับ</span>
                     <input
                       value={displayName}
                       onChange={(event) => setDisplayName(event.target.value)}
@@ -226,7 +224,7 @@ export function PlayerModal({
           </>
         )}
         {status && <p className="feedback-panel" role="status">{status}</p>}
-        <button className="text-button" onClick={handleClose}>ไว้ทีหลัง กลับไปเล่น</button>
+        <button className="text-button" onClick={handleClose}>กลับไปฝึก</button>
       </div>
     </AppDialog>
   );
