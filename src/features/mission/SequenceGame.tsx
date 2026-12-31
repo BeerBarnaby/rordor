@@ -59,7 +59,7 @@ export const SequenceGame: React.FC<SequenceGameProps> = ({
     setIsSubmitted(false);
     setFeedbackList([]);
     setScore(0); setHint("");
-  }, []);
+  }, [setAvailableCards,setSelectedCards,setIsSubmitted,setFeedbackList,setScore]);
 
   const handleSelectCard = (card: SequenceCardItem) => {
     if (isSubmitted || selectedCards.length >= targetStepCount) return;

@@ -129,18 +129,24 @@ export default function Home() {
        || !Number.isInteger(saved.location) || !SCENARIO_VARIANTS[saved.location] || !Number.isFinite(saved.elapsed)
        || saved.elapsed<0 || !Array.isArray(saved.timeline) || !Array.isArray(saved.mistakes)
        || !saved.rhythm || (saved.report && (!Array.isArray(saved.report.retries) || saved.report.retries.some(i=>!ROTC_CPR_STEPS[i])))) return;
-    missionOwner.current=playerId;
-    elapsedMs.current=saved.elapsed;
-    actualTimeline.current=saved.timeline;
-    setLocationIndex(saved.location);
-    setSceneReport(saved.report);
-    setCallScore(saved.call);
-    setCollectedMistakes(saved.mistakes);
-    setRhythm(saved.rhythm);
-    setPre(saved.pre);
-    setMissionPhase(saved.phase);
-    setAttemptKey(1);
-    setStartTimeMs(Date.now());
+    // Cancel a pending tab restore if the player or attempt changed during hydration.
+    let cancelled=false;
+    queueMicrotask(()=>{
+      if(cancelled)return;
+      missionOwner.current=playerId;
+      elapsedMs.current=saved.elapsed;
+      actualTimeline.current=saved.timeline;
+      setLocationIndex(saved.location);
+      setSceneReport(saved.report);
+      setCallScore(saved.call);
+      setCollectedMistakes(saved.mistakes);
+      setRhythm(saved.rhythm);
+      setPre(saved.pre);
+      setMissionPhase(saved.phase);
+      setAttemptKey(1);
+      setStartTimeMs(Date.now());
+    });
+    return ()=>{cancelled=true};
   },[sessionReady,playerId,startTimeMs]);
 
   useEffect(()=>{
