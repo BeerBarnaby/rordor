@@ -153,6 +153,10 @@ export function PlayerModal({
             </div>
             {configured ? (
               <form className="player-form" onSubmit={handleSubmit}>
+                <p className="caption">ชื่อเล่นและคะแนนอาจแสดงในตารางอันดับ ควรใช้ชื่อที่ระบุตัวคุณไม่ได้ อ่าน{" "}
+                  <a className="policy-link" target="_blank" rel="noopener noreferrer" href="/policies#privacy">นโยบายความเป็นส่วนตัว</a> และ{" "}
+                  <a className="policy-link" target="_blank" rel="noopener noreferrer" href="/policies#terms">ข้อกำหนดการให้บริการ</a>
+                </p>
                 {mode === "register" && (
                   <label>
                     <span>ชื่อที่แสดงในตารางอันดับ</span>

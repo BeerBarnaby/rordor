@@ -170,13 +170,12 @@ export function LearningCenter({
                       onClick={() => setVideo(item)}
                     >
                       <div className="video-thumbnail">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={`https://img.youtube.com/vi/${item.youtubeId}/hqdefault.jpg`}
+                        <Image
+                          src={activeModule!.cover}
                           alt=""
                           width={480}
                           height={270}
-                          loading="lazy"
+                          sizes="(min-width: 768px) 420px, 90vw"
                         />
                         <span className="video-play"><Play /></span>
                         {item.contextLabel && (

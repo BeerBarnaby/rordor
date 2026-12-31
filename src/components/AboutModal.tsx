@@ -111,8 +111,9 @@ export function AboutModal({
             Version: {MAIN_PROTOCOL_METADATA.version}
           </p>
           <p className="content-meta mt-4">
-            แบบอักษร Prompt ออกแบบโดย Cadson Demak ใช้งานภายใต้ SIL Open Font
-            License 1.1
+            แบบอักษร Prompt และ Noto Sans Thai ใช้ภายใต้ SIL Open Font License 1.1
+            <br />
+            <a className="policy-link" href="/policies" target="_blank" rel="noopener noreferrer">เกี่ยวกับโครงการ นโยบาย และใบอนุญาต</a>
           </p>
         </section>
         <button className="primary-button" onClick={onClose}>

@@ -1,0 +1,28 @@
+.policy-page {max-width:1080px;margin:auto;padding:0 clamp(18px,4vw,48px) 64px;color:var(--color-ink);font-family:var(--font-reading-thai),sans-serif;font-size:17px;line-height:1.8;overflow-wrap:anywhere}
+.policy-page header,.policy-page header a,.policy-back {display:flex;align-items:center;gap:8px;min-height:46px}
+.policy-page header {justify-content:space-between;border-bottom:1px solid var(--color-line);padding:12px 0;font-size:16px;font-weight:600}
+.policy-page header a:first-child {font-family:var(--font-prompt-thai),sans-serif;font-size:20px}
+.policy-page h1,.policy-page h2,.policy-page h3 {font-family:var(--font-prompt-thai),sans-serif;line-height:1.4;font-weight:600;text-wrap:balance}
+.policy-page h1 {font-size:clamp(30px,5vw,46px);margin:38px 0 6px}
+.policy-page h2 {font-size:clamp(23px,3vw,28px);margin-bottom:14px}
+.policy-page h3 {margin:24px 0 8px;font-size:19px}
+.policy-date {color:var(--color-signal);font-size:15px}
+.policy-layout {display:grid;grid-template-columns:230px minmax(0,1fr);gap:6%;margin-top:38px}
+.policy-layout nav {display:grid;align-self:start;position:sticky;top:22px}
+.policy-layout nav a {border-bottom:1px solid var(--color-line);font-size:16px;padding:10px 0;min-height:46px}
+.policy-page section {scroll-margin-top:24px;border-bottom:1px solid var(--color-line);margin-bottom:32px;padding-bottom:30px}
+.policy-page section:target h2 {color:var(--color-pine);border-inline-start:4px solid var(--color-signal);padding-inline-start:12px}
+.policy-page article p+p,.policy-page li+li {margin-top:12px}
+.policy-page ul {list-style:disc;padding-left:22px}
+.policy-page code {font-size:.88em}
+.policy-page article a,.policy-page nav a:hover {text-decoration:underline;text-underline-offset:4px;color:var(--color-pine);font-weight:600}
+.policy-page :focus-visible {outline:3px solid var(--focus-ring);outline-offset:3px}
+.media-choice {display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;background:var(--pine-tint);padding:20px;border-radius:16px;margin-top:20px}
+.media-choice .secondary-button {background:white;font-size:16px}
+@media(max-width:760px){
+  .policy-layout {grid-template-columns:minmax(0,1fr);gap:30px;margin-top:22px}
+  .policy-layout nav {position:static;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px}
+  .policy-layout nav a {font-size:15px;align-content:center}
+  .policy-page h1 {margin-top:26px}
+  .policy-page header a:first-child {font-size:18px}
+}

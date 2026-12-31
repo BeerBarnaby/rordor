@@ -119,6 +119,9 @@ export function SatisfactionSurvey({ isLoggedIn, onLogin }: { isLoggedIn: boolea
             <div><p className="protocol-code">แบบประเมินสั้น ๆ</p><h2 id="survey-title">ช่วยเราปรับน้องพร้อม</h2></div>
             <span aria-label={`คำถาม ${step + 1} จาก 5`}>{step + 1} จาก 5</span>
           </header>
+          <p className="caption">คำตอบเชื่อมกับบัญชีเพื่อป้องกันการส่งซ้ำ กรุณาเว้นชื่อ เบอร์โทร และข้อมูลสุขภาพ{" "}
+            <a className="policy-link" target="_blank" rel="noopener noreferrer" href="/policies#privacy">ดูวิธีใช้ข้อมูล</a>
+          </p>
           <div className="survey-progress" aria-hidden="true"><span style={{ width: `${((step + 1) / 5) * 100}%` }} /></div>
 
           {!isFinalStep && currentQuestion ? (

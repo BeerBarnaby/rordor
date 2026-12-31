@@ -123,6 +123,13 @@ export function HomeDashboard({
     {onAbout && <footer className="field-footer">
       <span>หน่วยฝึก นศท. มทบ. 37</span>
       <button type="button" onClick={onAbout}>เกี่ยวกับโครงการ <ChevronRight size={16} aria-hidden/></button>
+      <nav className="policy-links" aria-label="ข้อมูลและนโยบาย">
+        <a href="/policies#cookies">คุกกี้และวิดีโอ</a>
+        <a href="/policies#privacy">นโยบายความเป็นส่วนตัว</a>
+        <a href="/policies#terms">ข้อกำหนดการให้บริการ</a>
+        <a href="/policies#licenses">ใบอนุญาต</a>
+        <a href="/policies#community">แนวทางปฏิบัติของชุมชน</a>
+      </nav>
     </footer>}
   </div>;
   const comparable = records.filter(item=>item.scoringVersion===last?.scoringVersion);
